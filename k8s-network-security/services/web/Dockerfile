@@ -1,4 +1,4 @@
-FROM nginxinc/nginx-unprivileged:stable-alpine
+FROM nginx/nginx-unprivileged:1.30.7-alpine
 # Apply OS security patches, then drop back to the unprivileged user
 USER root
 RUN apk upgrade --no-cache
