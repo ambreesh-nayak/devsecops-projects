@@ -1,0 +1,42 @@
+# DevSecOps Projects
+
+[![security](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/security.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/security.yml)
+
+Five hands-on projects by **Ambareesh Nayak** (Pune), with security checks built into every pipeline.
+
+These are practice projects. None of them has served production traffic, and the AWS Terraform is
+validated and scanned but not applied to a live account by the pipelines.
+
+| Project | What it shows | Pipeline |
+|---|---|---|
+| [devsecops-pipeline](devsecops-pipeline/) | Test, scan, SBOM, sign and publish a container; EKS Terraform, Helm, Argo CD, monitoring | [![devsecops-pipeline](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/devsecops-pipeline.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/devsecops-pipeline.yml) |
+| [incident-response-lab](incident-response-lab/) | Break a service on purpose, alert, roll back, write the postmortem | [![incident-response-lab](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/incident-response-lab.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/incident-response-lab.yml) |
+| [aws-3tier-terraform](aws-3tier-terraform/) | Three-tier AWS network with least-open firewall rules | [![aws-3tier-terraform](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/aws-3tier-terraform.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/aws-3tier-terraform.yml) |
+| [k8s-network-security](k8s-network-security/) | Restricted pods and default-deny network policies, tested on a real Kind cluster | [![k8s-network-security](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/k8s-network-security.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/k8s-network-security.yml) |
+| [linux-hardening-automation](linux-hardening-automation/) | Ansible server hardening and tested Bash scripts | [![linux-hardening-automation](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/linux-hardening-automation.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/linux-hardening-automation.yml) |
+
+## Security checks
+
+| Check | Tool | Fails the run when |
+|---|---|---|
+| Secrets, whole git history | Gitleaks | anything that looks like a credential is found |
+| Python code | Bandit | a finding has no written justification |
+| Python dependencies | pip-audit | a package has a known vulnerability |
+| Terraform, Kubernetes, Dockerfiles, Ansible, workflows | Checkov | a rule fails and is not listed as accepted |
+| Container images | Trivy | a HIGH or CRITICAL flaw with an available fix is found |
+
+The published image also gets a software bill of materials and a keyless cosign signature.
+Third-party actions are pinned to commit SHAs.
+
+Some rules are deliberately skipped, mostly to keep lab cost at zero. Every one is listed with its
+reason in [ACCEPTED-RISKS.md](ACCEPTED-RISKS.md).
+
+## Run the checks yourself
+
+```bash
+pip install bandit==1.9.4 pip-audit==2.10.1 checkov==3.4.15
+bandit -r . -x '*/tests/*'
+pip-audit -r devsecops-pipeline/app/requirements-dev.txt
+checkov -d . --framework terraform kubernetes dockerfile ansible github_actions
+gitleaks git .
+```

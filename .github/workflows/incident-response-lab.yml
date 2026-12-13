@@ -1,0 +1,69 @@
+name: incident-response-lab
+
+on:
+  push:
+    branches: [main]
+    paths: ["incident-response-lab/**", ".github/workflows/incident-response-lab.yml"]
+  pull_request:
+    paths: ["incident-response-lab/**", ".github/workflows/incident-response-lab.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: incident-response-lab
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Check Prometheus config and unit-test the alert rules
+        run: |
+          promtool() { docker run --rm -v "$PWD/monitoring:/m:ro" -w /m --entrypoint promtool prom/prometheus:v2.53.0 "$@"; }
+          promtool check config prometheus.yml
+          promtool test rules alerts.test.yml
+      - name: Check Alertmanager config
+        run: docker run --rm -v "$PWD/monitoring:/m:ro" --entrypoint amtool prom/alertmanager:v0.27.0 check-config /m/alertmanager.yml
+
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [app, responder]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: docker build -t "lab-${{ matrix.service }}:ci" "incident-response-lab/${{ matrix.service }}"
+      - name: Trivy image scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: lab-${{ matrix.service }}:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+  drill:
+    needs: [rules, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: incident-response-lab
+    env:
+      GRAFANA_ADMIN_PASSWORD: ci-only-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Start the stack
+        run: |
+          docker compose up -d --build
+          for url in http://127.0.0.1:8080/metrics http://127.0.0.1:5001 http://127.0.0.1:9090/-/ready http://127.0.0.1:9093/-/ready; do
+            curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null "$url"
+          done
+      - name: Run the incident drill
+        run: python3 drill/drill.py
+      - name: Add the report to the run summary
+        run: cat drill-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs

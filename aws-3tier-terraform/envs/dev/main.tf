@@ -1,0 +1,62 @@
+terraform {
+  required_version = ">= 1.6"
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+  }
+  # backend "s3" {
+  #   bucket         = "my-tf-state-bucket"
+  #   key            = "3tier/dev/terraform.tfstate"
+  #   region         = "ap-south-1"
+  #   dynamodb_table = "terraform-locks"
+  # }
+}
+
+provider "aws" {
+  region = var.region
+  default_tags {
+    tags = {
+      Project     = "3tier"
+      Environment = "dev"
+      ManagedBy   = "terraform"
+    }
+  }
+}
+
+variable "region" {
+  type    = string
+  default = "ap-south-1"
+}
+
+module "network" {
+  source = "../../modules/network"
+  name   = "dev-3tier"
+  cidr   = "10.20.0.0/16"
+}
+
+module "web" {
+  source            = "../../modules/web"
+  name              = "dev-3tier"
+  vpc_id            = module.network.vpc_id
+  public_subnet_ids = module.network.public_subnet_ids
+  app_subnet_ids    = module.network.app_subnet_ids
+  vpc_cidr          = module.network.vpc_cidr_block
+}
+
+module "database" {
+  source                = "../../modules/database"
+  name                  = "dev-3tier"
+  vpc_id                = module.network.vpc_id
+  db_subnet_ids         = module.network.db_subnet_ids
+  app_security_group_id = module.web.app_security_group_id
+}
+
+output "website_url" {
+  value = "http://${module.web.alb_dns_name}"
+}
+
+output "db_endpoint" {
+  value = module.database.endpoint
+}

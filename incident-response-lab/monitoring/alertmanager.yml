@@ -1,0 +1,26 @@
+route:
+  receiver: ticket            # default: warnings wait for working hours
+  group_by: [alertname]
+  group_wait: 5s
+  group_interval: 10s
+  repeat_interval: 4h
+  routes:
+    - matchers: ['severity="critical"']
+      receiver: oncall        # critical: page the on-call engineer
+      repeat_interval: 5m     # keep paging until it is fixed
+
+inhibit_rules:
+  # A dead service explains the other symptoms, so send one page, not three.
+  - source_matchers: ['alertname="ServiceDown"']
+    target_matchers: ['alertname=~"HighErrorRate|HighLatency"']
+    equal: [job]
+
+receivers:
+  - name: oncall
+    webhook_configs:
+      - url: http://responder:5001/oncall
+        send_resolved: true
+  - name: ticket
+    webhook_configs:
+      - url: http://responder:5001/ticket
+        send_resolved: true

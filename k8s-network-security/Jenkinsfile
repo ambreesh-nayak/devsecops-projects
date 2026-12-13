@@ -1,0 +1,44 @@
+// Jenkins pipeline: the same flow as the GitHub Actions workflow.
+pipeline {
+    agent any
+    environment {
+        REGISTRY = 'ghcr.io/ambreesh-nayak'
+        TAG      = "${env.GIT_COMMIT.take(7)}"
+    }
+    stages {
+        stage('Build images') {
+            steps {
+                dir('k8s-network-security') {
+                    sh 'docker build -t $REGISTRY/k8s-demo-api:$TAG services/api'
+                    sh 'docker build -t $REGISTRY/k8s-demo-web:$TAG services/web'
+                }
+            }
+        }
+        stage('Scan') {
+            steps {
+                sh 'trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 $REGISTRY/k8s-demo-api:$TAG'
+            }
+        }
+        stage('Push') {
+            when { branch 'main' }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'ghcr', usernameVariable: 'U', passwordVariable: 'P')]) {
+                    sh 'echo $P | docker login ghcr.io -u $U --password-stdin'
+                    sh 'docker push $REGISTRY/k8s-demo-api:$TAG && docker push $REGISTRY/k8s-demo-web:$TAG'
+                }
+            }
+        }
+        stage('Deploy') {
+            when { branch 'main' }
+            steps {
+                dir('k8s-network-security/k8s') {
+                    sh 'kustomize edit set image k8s-demo-api:local=$REGISTRY/k8s-demo-api:$TAG k8s-demo-web:local=$REGISTRY/k8s-demo-web:$TAG'
+                    sh 'kubectl apply -k .'
+                }
+            }
+        }
+    }
+    post {
+        always { sh 'docker logout ghcr.io || true' }
+    }
+}

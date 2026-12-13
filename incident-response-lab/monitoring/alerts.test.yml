@@ -1,0 +1,69 @@
+# Unit tests for the alert rules: promtool test rules alerts.test.yml
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 5s
+
+tests:
+  - name: a dead service pages, but only after 30 seconds
+    interval: 5s
+    input_series:
+      - series: 'up{job="shop-api",instance="app:8080"}'
+        values: '1 1 0x20'
+    alert_rule_test:
+      - eval_time: 20s
+        alertname: ServiceDown
+        exp_alerts: []
+      - eval_time: 60s
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: shop-api, instance: "app:8080"}
+            exp_annotations:
+              summary: "shop-api is not answering"
+              runbook: "runbooks/service-down.md"
+
+  - name: 10 percent errors page
+    interval: 5s
+    input_series:
+      - series: 'http_requests_total{job="shop-api",status="200"}'
+        values: '0+90x30'
+      - series: 'http_requests_total{job="shop-api",status="500"}'
+        values: '0+10x30'
+    alert_rule_test:
+      - eval_time: 90s
+        alertname: HighErrorRate
+        exp_alerts:
+          - exp_labels: {severity: critical, job: shop-api}
+            exp_annotations:
+              summary: "More than 5% of requests are failing"
+              runbook: "runbooks/high-error-rate.md"
+
+  - name: 1 percent errors stay quiet
+    interval: 5s
+    input_series:
+      - series: 'http_requests_total{job="shop-api",status="200"}'
+        values: '0+99x30'
+      - series: 'http_requests_total{job="shop-api",status="500"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 90s
+        alertname: HighErrorRate
+        exp_alerts: []
+
+  - name: slow requests raise a ticket
+    interval: 5s
+    input_series:
+      - series: 'http_request_duration_seconds_bucket{job="shop-api",le="0.5"}'
+        values: '0+10x30'
+      - series: 'http_request_duration_seconds_bucket{job="shop-api",le="1.0"}'
+        values: '0+100x30'
+      - series: 'http_request_duration_seconds_bucket{job="shop-api",le="+Inf"}'
+        values: '0+100x30'
+    alert_rule_test:
+      - eval_time: 90s
+        alertname: HighLatency
+        exp_alerts:
+          - exp_labels: {severity: warning, job: shop-api}
+            exp_annotations:
+              summary: "95th percentile latency is above 500 ms"
+              runbook: "runbooks/high-latency.md"

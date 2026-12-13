@@ -1,0 +1,13 @@
+---
+common_packages:
+  - curl
+  - git
+  - htop
+  - unzip
+  - fail2ban
+  - ufw
+common_allowed_ports:
+  - "22"
+  - "80"
+  - "443"
+  - "9100"

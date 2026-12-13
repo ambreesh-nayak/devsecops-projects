@@ -1,0 +1,51 @@
+name: k8s-network-security
+
+on:
+  push:
+    branches: [main]
+    paths: ["k8s-network-security/**", ".github/workflows/k8s-network-security.yml"]
+  pull_request:
+    paths: ["k8s-network-security/**", ".github/workflows/k8s-network-security.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [api, web]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: docker build -t "demo-${{ matrix.service }}:ci" "k8s-network-security/services/${{ matrix.service }}"
+      - name: Trivy image scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: demo-${{ matrix.service }}:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+  deploy-and-test:
+    needs: images
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: k8s-network-security
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install kind (checksum verified)
+        run: |
+          base=https://github.com/kubernetes-sigs/kind/releases/download/v0.24.0
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$base/kind-linux-amd64"
+          curl -fsSLO "$base/kind-linux-amd64.sha256sum"
+          sha256sum -c kind-linux-amd64.sha256sum
+          sudo install -m 0755 kind-linux-amd64 /usr/local/bin/kind
+      - name: Deploy to a Kind cluster, smoke test and test the network policies
+        run: ./deploy.sh
+      - name: Show cluster state
+        if: always()
+        run: kubectl -n k8s-demo get all,pvc,networkpolicy

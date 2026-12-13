@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>K8s Microservices Demo</title>
+<style>body{font-family:sans-serif;text-align:center;margin-top:10vh}button{font-size:1.2rem;padding:.6rem 1.4rem}</style>
+</head>
+<body>
+  <h1>Kubernetes Microservices Demo</h1>
+  <p>Visits stored in Redis: <strong id="count">…</strong></p>
+  <button onclick="visit()">Add visit</button>
+  <script>
+    async function load() { const r = await fetch('/api/visits'); document.getElementById('count').textContent = (await r.json()).visits; }
+    async function visit() { const r = await fetch('/api/visits', {method: 'POST'}); document.getElementById('count').textContent = (await r.json()).visits; }
+    load();
+  </script>
+</body>
+</html>
