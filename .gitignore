@@ -10,3 +10,5 @@ __pycache__/
 *.tfvars
 drill-report.md
 incidents.jsonl
+*.zip
+reports/

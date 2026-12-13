@@ -1,0 +1,3 @@
+body { font-family: system-ui, sans-serif; max-width: 36rem; margin: 2rem auto; padding: 0 1rem; }
+form { display: flex; gap: .5rem; margin-bottom: 1rem; }
+input:not([type="hidden"]) { flex: 1; padding: .4rem; }

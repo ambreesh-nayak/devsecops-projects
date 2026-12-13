@@ -1,0 +1,70 @@
+name: k8s-policy-guardrails
+
+on:
+  push:
+    branches: [main]
+    paths: ["k8s-policy-guardrails/**", ".github/workflows/k8s-policy-guardrails.yml"]
+  pull_request:
+    paths: ["k8s-policy-guardrails/**", ".github/workflows/k8s-policy-guardrails.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  KYVERNO: https://github.com/kyverno/kyverno/releases/download/v1.19.2
+
+jobs:
+  unit-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install the Kyverno CLI (checksum verified)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$KYVERNO/kyverno-cli_v1.19.2_linux_x86_64.tar.gz"
+          echo "357eaf1df8bc24ddd5a73979fadeaae6a032e8710f11af264229756e4956bf4a  kyverno-cli_v1.19.2_linux_x86_64.tar.gz" | sha256sum -c -
+          tar -xzf kyverno-cli_v1.19.2_linux_x86_64.tar.gz kyverno
+          sudo install -m 0755 kyverno /usr/local/bin/kyverno
+      - name: Test every rule against good and bad pods
+        run: kyverno test k8s-policy-guardrails/tests
+
+  cluster-test:
+    needs: unit-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read   # Kyverno reads the signature of the private image
+    defaults:
+      run:
+        working-directory: k8s-policy-guardrails
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Create a Kind cluster (checksum verified)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLO https://github.com/kubernetes-sigs/kind/releases/download/v0.30.0/kind-linux-amd64
+          echo "517ab7fc89ddeed5fa65abf71530d90648d9638ef0c4cde22c2c11f8097b8889  kind-linux-amd64" | sha256sum -c -
+          sudo install -m 0755 kind-linux-amd64 /usr/local/bin/kind
+          kind create cluster --name guardrails --wait 120s
+      - name: Install Kyverno (checksum verified)
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -fsSL "$KYVERNO/install.yaml" -o "$RUNNER_TEMP/kyverno.yaml"
+          echo "4f785937dc7fe49a0731108b15def1538923c73d9236255bc69d94d498037969  $RUNNER_TEMP/kyverno.yaml" | sha256sum -c -
+          kubectl apply --server-side -f "$RUNNER_TEMP/kyverno.yaml"
+          kubectl -n kyverno wait deployment --all --for=condition=Available --timeout=300s
+          kubectl -n kyverno create secret docker-registry ghcr-login \
+            --docker-server=ghcr.io --docker-username="$GITHUB_ACTOR" --docker-password="$TOKEN"
+      - name: Apply the rules
+        run: |
+          kubectl apply -f policies/
+          kubectl wait validatingpolicy --all \
+            --for=jsonpath='{.status.conditionStatus.ready}'=true --timeout=120s
+          sleep 10
+      - name: Bad pods are rejected, good and signed pods are accepted
+        run: ./admission-test.sh
+      - name: Kyverno logs
+        if: failure()
+        run: kubectl -n kyverno logs deployment/kyverno-admission-controller --tail=200

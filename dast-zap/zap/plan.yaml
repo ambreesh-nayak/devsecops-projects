@@ -1,0 +1,52 @@
+# ZAP Automation Framework plan: crawl, attack, report, then pass or fail.
+env:
+  contexts:
+    - name: board
+      urls:
+        - http://127.0.0.1:5000/
+      includePaths:
+        - http://127\.0\.0\.1:5000.*
+  parameters:
+    failOnError: true
+    progressToStdout: true
+jobs:
+  - type: spider
+    parameters:
+      context: board
+      maxDuration: 2
+    tests:
+      - name: The crawler found the pages
+        type: stats
+        statistic: automation.spider.urls.added
+        operator: ">="
+        value: 3
+        onFail: error
+  - type: passiveScan-wait
+  - type: activeScan
+    parameters:
+      context: board
+      maxScanDurationInMins: 10
+    policyDefinition:
+      rules:
+        # "HTTP Only Site": the test runs on localhost without TLS. In a deployment TLS ends at
+        # the load balancer, so this is the one rule switched off.
+        - id: 10106
+          threshold: "off"
+  - type: passiveScan-wait
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: ${REPORT_DIR}
+      reportFile: zap-report
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: ${REPORT_DIR}
+      reportFile: zap-report
+  # The gate: any alert of risk Low or higher fails the run.
+  - type: exitStatus
+    parameters:
+      errorLevel: Low
+      okExitValue: 0
+      errorExitValue: 1
+      warnExitValue: 2

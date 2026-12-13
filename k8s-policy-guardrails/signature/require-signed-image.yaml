@@ -1,0 +1,35 @@
+# The app image must carry a keyless cosign signature made by this repository's own pipeline.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: require-signed-app-image
+spec:
+  validationActions: [Deny]
+  webhookConfiguration:
+    timeoutSeconds: 30
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        guardrails: enforce
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+  matchImageReferences:
+    - glob: "ghcr.io/ambreesh-nayak/devsecops-app*"
+  credentials:
+    secrets: ["ghcr-login"]
+  attestors:
+    - name: pipeline
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subject: https://github.com/ambreesh-nayak/devsecops-projects/.github/workflows/devsecops-pipeline.yml@refs/heads/main
+        ctlog:
+          url: https://rekor.sigstore.dev
+  validations:
+    - expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.pipeline])).all(n, n > 0)
+      message: "The image is not signed by the devsecops-pipeline workflow."

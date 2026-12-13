@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Feedback board</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <h1>Feedback board</h1>
+  <form method="post" action="{{ url_for('home') }}">
+    <input type="hidden" name="csrf_token" value="{{ token }}">
+    <label for="message">Message</label>
+    <input id="message" name="message" maxlength="{{ max_length }}" required>
+    <button type="submit">Post</button>
+  </form>
+  <form method="get" action="{{ url_for('search') }}">
+    <label for="q">Search</label>
+    <input id="q" name="q" value="{{ query }}" maxlength="{{ max_length }}">
+    <button type="submit">Find</button>
+  </form>
+  <ul>
+    {% for message in messages %}
+    <li>{{ message }}</li>
+    {% endfor %}
+  </ul>
+  <p><a href="{{ url_for('home') }}">All messages</a></p>
+</body>
+</html>

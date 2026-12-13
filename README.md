@@ -2,7 +2,7 @@
 
 [![security](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/security.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/security.yml)
 
-Five hands-on projects by **Ambareesh Nayak** (Pune), with security checks built into every pipeline.
+Eight hands-on projects by **Ambareesh Nayak** (Pune), with security checks built into every pipeline.
 
 These are practice projects. None of them has served production traffic, and the AWS Terraform is
 validated and scanned but not applied to a live account by the pipelines.
@@ -14,6 +14,9 @@ validated and scanned but not applied to a live account by the pipelines.
 | [aws-3tier-terraform](aws-3tier-terraform/) | Three-tier AWS network with least-open firewall rules | [![aws-3tier-terraform](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/aws-3tier-terraform.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/aws-3tier-terraform.yml) |
 | [k8s-network-security](k8s-network-security/) | Restricted pods and default-deny network policies, tested on a real Kind cluster | [![k8s-network-security](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/k8s-network-security.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/k8s-network-security.yml) |
 | [linux-hardening-automation](linux-hardening-automation/) | Ansible server hardening and tested Bash scripts | [![linux-hardening-automation](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/linux-hardening-automation.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/linux-hardening-automation.yml) |
+| [aws-auto-remediation](aws-auto-remediation/) | A Lambda that undoes internet-open firewall rules and public S3 settings, and alerts | [![aws-auto-remediation](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/aws-auto-remediation.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/aws-auto-remediation.yml) |
+| [k8s-policy-guardrails](k8s-policy-guardrails/) | Kyverno rules that refuse unsafe and unsigned pods, proven on a real Kind cluster | [![k8s-policy-guardrails](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/k8s-policy-guardrails.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/k8s-policy-guardrails.yml) |
+| [dast-zap](dast-zap/) | OWASP ZAP attacks a running website and fails the build on findings | [![dast-zap](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/dast-zap.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/dast-zap.yml) |
 
 ## Security checks
 
@@ -24,6 +27,7 @@ validated and scanned but not applied to a live account by the pipelines.
 | Python dependencies | pip-audit | a package has a known vulnerability |
 | Terraform, Kubernetes, Dockerfiles, Ansible, workflows | Checkov | a rule fails and is not listed as accepted |
 | Container images | Trivy | a HIGH or CRITICAL flaw with an available fix is found |
+| Running website | OWASP ZAP | an alert of risk Low or higher is raised |
 
 The published image also gets a software bill of materials and a keyless cosign signature.
 Third-party actions are pinned to commit SHAs.
@@ -37,6 +41,6 @@ reason in [ACCEPTED-RISKS.md](ACCEPTED-RISKS.md).
 pip install bandit==1.9.4 pip-audit==2.10.1 checkov==3.4.15
 bandit -r . -x '*/tests/*'
 pip-audit -r devsecops-pipeline/app/requirements-dev.txt
-checkov -d . --framework terraform kubernetes dockerfile ansible github_actions
+checkov -d . --skip-path k8s-policy-guardrails/tests --framework terraform kubernetes dockerfile ansible github_actions
 gitleaks git .
 ```

@@ -1,0 +1,77 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: guardrails
+policies:
+  - ../policies/hardened-containers.yaml
+  - ../policies/require-resource-limits.yaml
+  - ../policies/disallow-latest-tag.yaml
+  - ../policies/trusted-registry.yaml
+resources:
+  - pods.yaml
+variables: values.yaml
+results:
+  - policy: hardened-containers
+    kind: Pod
+    result: fail
+    resources:
+      - shop/privileged
+      - shop/escalation
+      - shop/runs-as-root
+  - policy: hardened-containers
+    kind: Pod
+    result: pass
+    resources:
+      - shop/good
+      - shop/no-limits
+      - shop/latest-tag
+      - shop/no-tag
+      - shop/other-registry
+  - policy: require-resource-limits
+    kind: Pod
+    result: fail
+    resources:
+      - shop/no-limits
+  - policy: require-resource-limits
+    kind: Pod
+    result: pass
+    resources:
+      - shop/good
+      - shop/privileged
+      - shop/escalation
+      - shop/runs-as-root
+      - shop/latest-tag
+      - shop/no-tag
+      - shop/other-registry
+  - policy: disallow-latest-tag
+    kind: Pod
+    result: fail
+    resources:
+      - shop/latest-tag
+      - shop/no-tag
+  - policy: disallow-latest-tag
+    kind: Pod
+    result: pass
+    resources:
+      - shop/good
+      - shop/privileged
+      - shop/escalation
+      - shop/runs-as-root
+      - shop/no-limits
+      - shop/other-registry
+  - policy: trusted-registry
+    kind: Pod
+    result: fail
+    resources:
+      - shop/other-registry
+  - policy: trusted-registry
+    kind: Pod
+    result: pass
+    resources:
+      - shop/good
+      - shop/privileged
+      - shop/escalation
+      - shop/runs-as-root
+      - shop/no-limits
+      - shop/latest-tag
+      - shop/no-tag

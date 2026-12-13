@@ -56,7 +56,9 @@ jobs:
         run: |
           for file in devsecops-pipeline/app/requirements-dev.txt \
                       incident-response-lab/app/requirements.txt \
-                      k8s-network-security/services/api/requirements.txt; do
+                      k8s-network-security/services/api/requirements.txt \
+                      aws-auto-remediation/requirements-dev.txt \
+                      dast-zap/requirements-dev.txt; do
             echo "== $file"
             pip-audit -r "$file"
           done
@@ -70,4 +72,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install checkov==3.4.15
-      - run: checkov -d . --framework terraform kubernetes dockerfile ansible github_actions --skip-download --quiet --compact
+      - run: checkov -d . --skip-path k8s-policy-guardrails/tests --framework terraform kubernetes dockerfile ansible github_actions --skip-download --quiet --compact

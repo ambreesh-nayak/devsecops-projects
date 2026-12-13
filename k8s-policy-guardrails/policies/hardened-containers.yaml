@@ -1,0 +1,29 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: hardened-containers
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    # Teams opt in one namespace at a time, so turning this on cannot break the whole cluster.
+    namespaceSelector:
+      matchLabels:
+        guardrails: enforce
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  variables:
+    - name: containers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.containers.all(c, c.?securityContext.?privileged.orValue(false) == false)
+      message: "Privileged containers are not allowed."
+    - expression: >-
+        variables.containers.all(c, c.?securityContext.?allowPrivilegeEscalation.orValue(true) == false)
+      message: "Set allowPrivilegeEscalation to false."
+    - expression: >-
+        variables.containers.all(c, c.?securityContext.?runAsNonRoot.orValue(object.spec.?securityContext.?runAsNonRoot.orValue(false)) == true)
+      message: "Containers must run as a non-root user."

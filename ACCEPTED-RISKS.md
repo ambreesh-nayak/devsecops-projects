@@ -17,6 +17,9 @@ Before using any of this for real workloads, revisit the whole list.
 | CKV_AWS_118 | database | Enhanced monitoring costs money | Turn on |
 | CKV_AWS_394 | availability zone lookup | The list is sliced to a fixed count | Same |
 | CKV_TF_1 | EKS project modules | Registry modules are pinned by version, not commit hash | Pin by commit hash |
+| CKV_AWS_117 | remediation Lambda | It only calls AWS APIs, so it needs no VPC | Same |
+| CKV_AWS_158, 173 | remediation logs and variables | AWS-managed encryption; the values are not secret | Customer KMS key |
+| CKV_AWS_272 | remediation Lambda | Code signing needs AWS Signer set up | Sign the package |
 
 ## Kubernetes
 
@@ -25,6 +28,13 @@ Before using any of this for real workloads, revisit the whole list.
 | CKV_K8S_14 | devsecops-pipeline | The manifest uses `latest`; pin the commit SHA tag for a real release |
 | CKV_K8S_43 | all manifests | Images are not pinned by digest; they are rebuilt on every run |
 | CKV_K8S_15 | k8s-network-security | Images are loaded straight into Kind, so they are not pulled |
+| whole folder | k8s-policy-guardrails/tests | Test pods, most of them unsafe on purpose so the policies can reject them |
+
+## Website attack test (ZAP)
+
+| Rule | Where | Why |
+|---|---|---|
+| 10106 HTTP Only Site | dast-zap | The scan runs on localhost without TLS; a deployment ends TLS at the load balancer |
 
 ## Python (Bandit)
 

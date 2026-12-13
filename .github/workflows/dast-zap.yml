@@ -1,0 +1,55 @@
+name: dast-zap
+
+on:
+  push:
+    branches: [main]
+    paths: ["dast-zap/**", ".github/workflows/dast-zap.yml"]
+  pull_request:
+    paths: ["dast-zap/**", ".github/workflows/dast-zap.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dast-zap
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: flake8 app tests --max-line-length 100
+      - run: pytest -q tests
+
+  attack:
+    needs: test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dast-zap
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Install ZAP 2.17.1 (checksum verified)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLO https://github.com/zaproxy/zaproxy/releases/download/v2.17.1/ZAP_2.17.1_Linux.tar.gz
+          echo "422ef5424c291a6ed7154894e83df3f4e6fbad511465c0ceaf0fc47b0eb24a58  ZAP_2.17.1_Linux.tar.gz" | sha256sum -c -
+          tar -xzf ZAP_2.17.1_Linux.tar.gz
+          echo "ZAP_SH=$RUNNER_TEMP/ZAP_2.17.1/zap.sh" >> "$GITHUB_ENV"
+      - name: The scan fails the weak app and passes the hardened app
+        run: ./gate-test.sh
+      - name: Keep the scan reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: zap-reports
+          path: dast-zap/reports/
