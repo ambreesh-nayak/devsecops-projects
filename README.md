@@ -2,13 +2,14 @@
 
 [![security](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/security.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/security.yml)
 
-Eight hands-on projects by **Ambareesh Nayak** (Pune), with security checks built into every pipeline.
+Hands-on projects by **Ambareesh Nayak** (Pune), with security checks built into every pipeline.
 
 These are practice projects. None of them has served production traffic, and the AWS Terraform is
 validated and scanned but not applied to a live account by the pipelines.
 
 | Project | What it shows | Pipeline |
 |---|---|---|
+| [SecureCloud Java DevOps lab](securecloud-enterprise/) | Spring Boot, Trivy, Terraform/EKS, Kubernetes autoscaling, Datadog and regional recovery | [GitHub Actions](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/securecloud-lab.yml) |
 | [devsecops-pipeline](devsecops-pipeline/) | Test, scan, SBOM, sign and publish a container; EKS Terraform, Helm, Argo CD, monitoring | [![devsecops-pipeline](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/devsecops-pipeline.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/devsecops-pipeline.yml) |
 | [incident-response-lab](incident-response-lab/) | Break a service on purpose, alert, roll back, write the postmortem | [![incident-response-lab](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/incident-response-lab.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/incident-response-lab.yml) |
 | [aws-3tier-terraform](aws-3tier-terraform/) | Three-tier AWS network with least-open firewall rules | [![aws-3tier-terraform](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/aws-3tier-terraform.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/aws-3tier-terraform.yml) |
