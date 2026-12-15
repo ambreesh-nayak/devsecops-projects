@@ -8,10 +8,10 @@ A hands-on DevOps lab for a Spring Boot service: build and scan a container, dep
 
 ## Architecture
 
-1. Pull request: Maven tests, CodeQL, Gitleaks, Trivy filesystem scan, Checkov and Helm lint.
-2. Main-branch build: package Spring Boot, build a non-root container, scan it, generate an SBOM, push to ECR and sign the image with Cosign keyless signing.
-3. GitOps: CI updates the image digest in `deploy/helm/securecloud/values.yaml`. Argo CD watches this repository and reconciles the Helm release.
-4. Runtime: AWS EKS managed nodes in private subnets, AWS Load Balancer Controller ingress, Prometheus/Grafana and CloudWatch.
+1. **Active GitHub Actions CI:** Maven tests, a non-root Docker image build, a Trivy gate for fixable high and critical findings, and a container smoke test. The portfolio’s separate security workflow runs its repository-wide checks.
+2. **Optional AWS publish:** The standalone workflow templates illustrate CodeQL, an SBOM, AWS OIDC, publishing to ECR, and Cosign signing. This portfolio does not automatically publish to ECR or deploy to AWS.
+3. **Optional Kubernetes runtime:** Helm deploys to a local Kind cluster or to EKS managed nodes in private subnets. The EKS settings add an internal ALB; Metrics Server provides CPU metrics to the pod autoscaler. Optional Datadog configuration collects app metrics and logs independently.
+4. **Optional recovery drill:** Restore the last known-good release, or rebuild in a second region and verify the app before manual DNS cutover. Timing targets are untested.
 
 ## Repository layout
 
