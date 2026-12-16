@@ -7,6 +7,17 @@ Hands-on projects by **Ambareesh Nayak** (Pune), with security checks built into
 These are practice projects. None of them has served production traffic, and the AWS Terraform is
 validated and scanned but not applied to a live account by the pipelines.
 
+## Start here: three-tier application projects
+
+| Project | Application tiers | What to review |
+|---|---|---|
+| [Atlas Market](https://github.com/ambreesh-nayak/commerce-devsecops-lab) | React storefront → TypeScript gateway and Flask API → PostgreSQL | [Verification notes](https://github.com/ambreesh-nayak/commerce-devsecops-lab/blob/main/docs/verification.md), security gates and rolling-release design. The replica range is configuration, not a load-test result. |
+| [Kubernetes Network Security](k8s-network-security/) | NGINX web → Flask API → Redis with persistent storage | [Kind test script](k8s-network-security/deploy.sh) for the visit counter and tier isolation. |
+
+The [AWS three-tier Terraform lab](aws-3tier-terraform/) demonstrates isolated network tiers, not a complete web application. The other entries below show individual DevSecOps skills; they do not need extra application tiers.
+
+## DevSecOps project catalog
+
 | Project | What it shows | Pipeline |
 |---|---|---|
 | [SecureCloud Java DevOps lab](securecloud-enterprise/) | Spring Boot, Trivy, Terraform/EKS, Kubernetes autoscaling, Datadog and regional recovery | [GitHub Actions](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/securecloud-lab.yml) |
