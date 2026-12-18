@@ -1,58 +1,70 @@
-# DevSecOps Projects
+# DevSecOps engineering portfolio
 
-[![security](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/security.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/security.yml)
+**Ambareesh Nayak** · Pune, India · AWS infrastructure, Kubernetes security and release engineering
 
-Hands-on projects by **Ambareesh Nayak** (Pune), with security checks built into every pipeline.
+[Security runs](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/security.yml) · [Accepted risks](ACCEPTED-RISKS.md) · [Incident drill report](incident-response-lab/postmortems/2026-12-13-drill-report.md)
 
-These are practice projects. None of them has served production traffic, and the AWS Terraform is
-validated and scanned but not applied to a live account by the pipelines.
+Nine hands-on labs cover the path from a code change to a signed container, then explore how to restrict traffic, enforce deployment policy and recover from failure. These are practice environments. CI does not provision AWS resources or serve production traffic.
 
-## Start here: three-tier application projects
+## Start here
 
-| Project | Application tiers | What to review |
+| Engineering question | Project | Evidence to inspect |
 |---|---|---|
-| [Atlas Market](https://github.com/ambreesh-nayak/commerce-devsecops-lab) | React storefront → TypeScript gateway and Flask API → PostgreSQL | [Verification notes](https://github.com/ambreesh-nayak/commerce-devsecops-lab/blob/main/docs/verification.md), security gates and rolling-release design. The replica range is configuration, not a load-test result. |
-| [Kubernetes Network Security](k8s-network-security/) | NGINX web → Flask API → Redis with persistent storage | [Kind test script](k8s-network-security/deploy.sh) for the visit counter and tier isolation. |
+| What can block a release? | [DevSecOps pipeline](devsecops-pipeline/) | [Build, scan and signing jobs](.github/workflows/devsecops-pipeline.yml) for a Flask service |
+| How would a Java service run on EKS? | [SecureCloud](securecloud-enterprise/) | [Architecture diagram](securecloud-enterprise/docs/diagrams/SecureCloud-Architecture-DR.svg), [Terraform](securecloud-enterprise/terraform/) and [recovery procedure](securecloud-enterprise/docs/DISASTER-RECOVERY.md) |
+| How do you respond to a spike in errors? | [Incident response](incident-response-lab/) | [High error rate runbook](incident-response-lab/runbooks/high-error-rate.md) and [drill results](incident-response-lab/postmortems/2026-12-13-drill-report.md) |
 
-The [AWS three-tier Terraform lab](aws-3tier-terraform/) demonstrates isolated network tiers, not a complete web application. The other entries below show individual DevSecOps skills; they do not need extra application tiers.
+## Release controls
 
-## DevSecOps project catalog
+The Flask pipeline runs three independent checks before building the image. A failed check blocks the downstream job. Pull requests stop after the software bill of materials (SBOM). Only runs on main can publish and sign.
 
-| Project | What it shows | Pipeline |
-|---|---|---|
-| [SecureCloud Java DevOps lab](securecloud-enterprise/) | Spring Boot, Trivy, Terraform/EKS, Kubernetes autoscaling, Datadog and regional recovery | [GitHub Actions](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/securecloud-lab.yml) |
-| [devsecops-pipeline](devsecops-pipeline/) | Test, scan, SBOM, sign and publish a container; EKS Terraform, Helm, Argo CD, monitoring | [![devsecops-pipeline](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/devsecops-pipeline.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/devsecops-pipeline.yml) |
-| [incident-response-lab](incident-response-lab/) | Break a service on purpose, alert, roll back, write the postmortem | [![incident-response-lab](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/incident-response-lab.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/incident-response-lab.yml) |
-| [aws-3tier-terraform](aws-3tier-terraform/) | Three-tier AWS network with least-open firewall rules | [![aws-3tier-terraform](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/aws-3tier-terraform.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/aws-3tier-terraform.yml) |
-| [k8s-network-security](k8s-network-security/) | Restricted pods and default-deny network policies, tested on a real Kind cluster | [![k8s-network-security](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/k8s-network-security.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/k8s-network-security.yml) |
-| [linux-hardening-automation](linux-hardening-automation/) | Ansible server hardening and tested Bash scripts | [![linux-hardening-automation](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/linux-hardening-automation.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/linux-hardening-automation.yml) |
-| [aws-auto-remediation](aws-auto-remediation/) | A Lambda that undoes internet-open firewall rules and public S3 settings, and alerts | [![aws-auto-remediation](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/aws-auto-remediation.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/aws-auto-remediation.yml) |
-| [k8s-policy-guardrails](k8s-policy-guardrails/) | Kyverno rules that refuse unsafe and unsigned pods, proven on a real Kind cluster | [![k8s-policy-guardrails](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/k8s-policy-guardrails.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/k8s-policy-guardrails.yml) |
-| [dast-zap](dast-zap/) | OWASP ZAP attacks a running website and fails the build on findings | [![dast-zap](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/dast-zap.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/dast-zap.yml) |
+```mermaid
+flowchart TD
+  A[Flask change] --> B[Lint and test]
+  A --> C[Terraform and Helm]
+  A --> D[Repository security scans]
+  B --> E[Build container]
+  C --> E
+  D --> E
+  E --> F[Trivy image scan]
+  F --> G[SPDX SBOM]
+  G --> H{Main branch release?}
+  H -->|Yes| I[Push to GHCR]
+  I --> J[Sign digest with Cosign]
+  H -->|No| K[End verification]
+```
 
-## Security checks
+[Repository security checks](.github/workflows/security.yml) scan Git history with Gitleaks, Python code with Bandit, Python dependencies with pip-audit and infrastructure with Checkov. Trivy blocks fixable HIGH and CRITICAL image findings. Check the [Actions history](https://github.com/ambreesh-nayak/devsecops-projects/actions) for each commit’s actual results.
 
-| Check | Tool | Fails the run when |
-|---|---|---|
-| Secrets, whole git history | Gitleaks | anything that looks like a credential is found |
-| Python code | Bandit | a finding has no written justification |
-| Python dependencies | pip-audit | a package has a known vulnerability |
-| Terraform, Kubernetes, Dockerfiles, Ansible, workflows | Checkov | a rule fails and is not listed as accepted |
-| Container images | Trivy | a HIGH or CRITICAL flaw with an available fix is found |
-| Running website | OWASP ZAP | an alert of risk Low or higher is raised |
+SecureCloud has a [separate workflow](.github/workflows/securecloud-lab.yml) for Terraform validation, Maven tests, image scanning and HTTP readiness checks. EKS deployment, Datadog integration and regional recovery are optional exercises.
 
-The published image also gets a software bill of materials and a keyless cosign signature.
-Third-party actions are pinned to commit SHAs.
+## Infrastructure and security labs
 
-Some rules are deliberately skipped, mostly to keep lab cost at zero. Every one is listed with its
-reason in [ACCEPTED-RISKS.md](ACCEPTED-RISKS.md).
+| Lab | What to inspect |
+|---|---|
+| [AWS three-tier networking](aws-3tier-terraform/) | Terraform network boundaries and security group rules |
+| [AWS auto-remediation](aws-auto-remediation/) | Lambda responses to public S3 settings and exposed firewall rules |
+| [Kubernetes network security](k8s-network-security/) | [Kind isolation test](k8s-network-security/deploy.sh) for NGINX, Flask and Redis |
+| [Kubernetes policy guardrails](k8s-policy-guardrails/) | Kyverno admission policies for unsafe pods and unsigned images |
+| [Linux hardening](linux-hardening-automation/) | Ansible configuration and Bash tests |
+| [OWASP ZAP](dast-zap/) | [Regression test](dast-zap/gate-test.sh) comparing vulnerable and hardened local apps |
 
-## Run the checks yourself
+## Run a local check
+
+From the repository root, use Python 3.12 and a virtual environment to reproduce the Flask lint and test steps without cloud credentials.
 
 ```bash
-pip install bandit==1.9.4 pip-audit==2.10.1 checkov==3.4.15
-bandit -r . -x '*/tests/*'
-pip-audit -r devsecops-pipeline/app/requirements-dev.txt
-checkov -d . --skip-path k8s-policy-guardrails/tests --framework terraform kubernetes dockerfile ansible github_actions
-gitleaks git .
+cd devsecops-pipeline
+venv_dir="$(mktemp -d)"
+python3.12 -m venv "$venv_dir"
+source "$venv_dir/bin/activate"
+python -m pip install -r app/requirements-dev.txt
+flake8 app --max-line-length 100
+pytest -q app
 ```
+
+For the Java service, follow the [SecureCloud lab guide](securecloud-enterprise/docs/LAB.md). Review cost, region and cleanup instructions before creating resources in AWS.
+
+## Related application
+
+[Atlas Market](https://github.com/ambreesh-nayak/commerce-devsecops-lab) is a separate three-tier project with a React storefront, TypeScript gateway, Flask API and PostgreSQL. Its [verification notes](https://github.com/ambreesh-nayak/commerce-devsecops-lab/blob/main/docs/verification.md) distinguish tested behavior from configured scaling limits.

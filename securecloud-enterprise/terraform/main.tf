@@ -1,12 +1,6 @@
-data "aws_availability_zones" "available" {
-  state = "available"
-}
-
-data "aws_caller_identity" "current" {}
-
 locals {
   name = "${var.project}-${var.environment}"
-  azs  = slice(data.aws_availability_zones.available.names, 0, 2)
+  azs  = ["${var.aws_region}a", "${var.aws_region}b"]
   tags = {
     Project     = var.project
     Environment = var.environment
@@ -15,8 +9,8 @@ locals {
 }
 
 module "vpc" {
-  source  = "terraform-aws-modules/vpc/aws"
-  version = "~> 6.0"
+  # v6.9.0
+  source = "git::https://github.com/terraform-aws-modules/terraform-aws-vpc.git?ref=de96717ffa9ef9315ea14687055c0d53f85db5c6"
 
   name = local.name
   cidr = var.vpc_cidr
@@ -51,15 +45,15 @@ resource "aws_ecr_repository" "app" {
   }
 
   encryption_configuration {
-    encryption_type = "AES256"
+    encryption_type = "KMS"
   }
 
   tags = local.tags
 }
 
 module "eks" {
-  source  = "terraform-aws-modules/eks/aws"
-  version = "~> 21.0"
+  # v21.30.2
+  source = "git::https://github.com/terraform-aws-modules/terraform-aws-eks.git?ref=25c846a384bc66d16cc801d2f851431deb38de5d"
 
   name               = local.name
   kubernetes_version = var.kubernetes_version
@@ -96,7 +90,7 @@ module "eks" {
 
   enable_cluster_creator_admin_permissions = true
 
-  cluster_enabled_log_types = ["api", "audit", "authenticator"]
+  enabled_log_types = ["api", "audit", "authenticator"]
 
   tags = local.tags
 }

@@ -8,7 +8,7 @@ A hands-on DevOps lab for a Spring Boot service: build and scan a container, dep
 
 ## Architecture
 
-1. **Active GitHub Actions CI:** Maven tests, a non-root Docker image build, a Trivy gate for fixable high and critical findings, and a container smoke test. The portfolio’s separate security workflow runs its repository-wide checks.
+1. **Active GitHub Actions CI:** Terraform formatting and validation, Maven tests, a non-root Docker image build, a Trivy gate for fixable high and critical findings, and a container smoke test. The portfolio’s separate security workflow runs its repository-wide checks.
 2. **Optional AWS publish:** The standalone workflow templates illustrate CodeQL, an SBOM, AWS OIDC, publishing to ECR, and Cosign signing. This portfolio does not automatically publish to ECR or deploy to AWS.
 3. **Optional Kubernetes runtime:** Helm deploys to a local Kind cluster or to EKS managed nodes in private subnets. The EKS settings add an internal ALB; Metrics Server provides CPU metrics to the pod autoscaler. Optional Datadog configuration collects app metrics and logs independently.
 4. **Optional recovery drill:** Restore the last known-good release, or rebuild in a second region and verify the app before manual DNS cutover. Timing targets are untested.
@@ -26,6 +26,10 @@ A hands-on DevOps lab for a Spring Boot service: build and scan a container, dep
 ├── security/                    # Checkov and Trivy policy examples
 └── monitoring/                  # Prometheus rules and optional Datadog settings
 ```
+
+## Infrastructure review
+
+The VPC uses zones a and b in the selected region. Confirm both are available in your account before planning. ECR uses the AWS-managed KMS key. For existing environments, review the plan for subnet and repository replacement before applying. Preserve images and state before any migration.
 
 ## Prerequisites
 

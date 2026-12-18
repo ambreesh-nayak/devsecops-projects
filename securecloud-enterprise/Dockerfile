@@ -4,7 +4,8 @@ COPY app/pom.xml ./pom.xml
 COPY app/src ./src
 RUN mvn -B -DskipTests package
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:21-jre-jammy
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app app
 COPY --from=build --chown=10001:10001 /workspace/target/securecloud-1.0.0.jar /app/app.jar
