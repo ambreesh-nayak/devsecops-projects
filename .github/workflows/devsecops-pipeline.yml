@@ -43,8 +43,11 @@ jobs:
       - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
       - run: helm lint devsecops-pipeline/helm/devops-app
 
+  security:
+    uses: ./.github/workflows/security.yml
+
   image:
-    needs: [test, iac]
+    needs: [test, iac, security]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -73,7 +76,7 @@ jobs:
           format: spdx-json
           output-file: sbom.spdx.json
       - name: Push to GHCR
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -82,7 +85,7 @@ jobs:
           docker push "$IMAGE:$GITHUB_SHA"
           docker push "$IMAGE:latest"
       - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
       - name: Sign the image
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: cosign sign --yes "$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")"

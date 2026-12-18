@@ -8,6 +8,8 @@ A small Flask service taken from commit to signed container image, with the chec
 flowchart LR
   push[git push] --> test[flake8 + pytest]
   push --> iac[terraform validate + helm lint]
+  push --> scans[Repository security checks]
+  scans --> build[build image]
   test --> build[build image]
   iac --> build
   build --> trivy[Trivy gate]
@@ -16,7 +18,7 @@ flowchart LR
   ghcr --> sign[cosign sign]
 ```
 
-Secret, code, dependency and configuration scans run separately in the repo-wide `security` workflow.
+Secret, code, dependency and configuration scans must pass before the image build via the reusable `security` workflow.
 Pushing and signing happen only on `main`.
 
 | Folder | Contents |
