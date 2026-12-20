@@ -1,0 +1,21 @@
+# Ship the shop-api JSON request log to Elasticsearch.
+filebeat.inputs:
+  - type: filestream
+    id: shop-api-access
+    paths: [/logs/shop-api.log]
+    parsers:
+      - ndjson:
+          target: ""          # put the JSON fields at the top level
+          overwrite_keys: true  # use the app's own @timestamp
+          expand_keys: true     # "url.path" becomes url: {path: ...}
+          add_error_key: true
+
+processors:
+  - drop_fields:
+      fields: [agent, ecs, host, input, log.offset]
+      ignore_missing: true
+
+output.elasticsearch:
+  hosts: ["http://elasticsearch:9200"]
+
+logging.level: warning

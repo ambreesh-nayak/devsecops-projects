@@ -5,7 +5,8 @@
 ## Checks
 1. Grafana > Latency (p95) and Traffic. Did traffic rise at the same time?
 2. `docker stats` to look for CPU or memory pressure.
-3. `docker compose logs --since 10m app` for slow or repeated calls.
+3. Kibana > saved search "shop-api: slow requests" (`duration_ms > 500`): which `url.path` is slow,
+   and do the slow requests share a `labels.fault` or release tag?
 
 ## Fix
 - Traffic spike: add replicas.

@@ -30,6 +30,18 @@ Before using any of this for real workloads, revisit the whole list.
 | CKV_K8S_15 | k8s-network-security | Images are loaded straight into Kind, so they are not pulled |
 | whole folder | k8s-policy-guardrails/tests | Test pods, most of them unsafe on purpose so the policies can reject them |
 
+## Logging (ELK)
+
+| Rule | Where | Why |
+|---|---|---|
+| Elasticsearch and Kibana without login or TLS | incident-response-lab | Single-machine lab, ports bound to 127.0.0.1 only; a shared cluster turns on `xpack.security` with TLS and a Filebeat API key |
+
+## SonarQube
+
+| Rule | Where | Why |
+|---|---|---|
+| python:S4502 (CSRF protection) | devsecops-pipeline/app/main.py | Every route is GET and the API uses no cookies or sessions, so there is nothing to forge |
+
 ## Website attack test (ZAP)
 
 | Rule | Where | Why |

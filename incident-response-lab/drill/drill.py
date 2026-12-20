@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 
 APP = os.getenv("APP_URL", "http://127.0.0.1:8080")
 RESPONDER = os.getenv("RESPONDER_URL", "http://127.0.0.1:5001")
+ELASTIC = os.getenv("ELASTIC_URL", "http://127.0.0.1:9200")
 REPORT = os.getenv("REPORT", "drill-report.md")
 SCENARIOS = [
     ("40% of requests fail", {"error_rate": 0.4}, "HighErrorRate"),
@@ -51,6 +52,37 @@ def wait_for_event(alert, status, since, limit=240):
     raise TimeoutError(f"no '{status}' notification for {alert} after {limit}s")
 
 
+def iso(stamp):
+    return datetime.fromtimestamp(stamp, timezone.utc).isoformat()
+
+
+def log_evidence(start, end):
+    """Ask Elasticsearch what the request log recorded between start and end.
+
+    This is the root-cause step: the metrics say *that* requests failed, the logs
+    say *which* requests failed and *why*.
+    """
+    query = {
+        "size": 0,
+        "query": {"bool": {"filter": [
+            {"term": {"service.name": "shop-api"}},
+            {"range": {"@timestamp": {"gte": iso(start), "lte": iso(end)}}},
+        ]}},
+        "aggs": {
+            "status": {"terms": {"field": "http.response.status_code"}},
+            "cause": {"terms": {"field": "labels.fault", "size": 3}},
+            "p95_ms": {"percentiles": {"field": "duration_ms", "percents": [95]}},
+        },
+    }
+    call(f"{ELASTIC}/filebeat-*/_refresh", "POST")
+    result = json.loads(call(f"{ELASTIC}/filebeat-*/_search", "POST", query))
+    aggs = result["aggregations"]
+    statuses = {str(b["key"]): b["doc_count"] for b in aggs["status"]["buckets"]}
+    cause = aggs["cause"]["buckets"][0]["key"] if aggs["cause"]["buckets"] else "-"
+    p95 = aggs["p95_ms"]["values"]["95.0"] or 0
+    return statuses, cause, p95
+
+
 def clock(stamp):
     return datetime.fromtimestamp(stamp, timezone.utc).strftime("%H:%M:%S")
 
@@ -61,7 +93,7 @@ def main():
         threading.Thread(target=traffic, daemon=True).start()
     time.sleep(20)  # healthy baseline
 
-    rows = []
+    rows, windows = [], []
     for title, fault, alert in SCENARIOS:
         with lock:
             failed_before = totals["failed"]
@@ -74,10 +106,21 @@ def main():
         print(f"  resolved after {cleared['time'] - start:.0f}s", flush=True)
         with lock:
             failed = totals["failed"] - failed_before
+        windows.append((title, start, cleared["time"]))
         rows.append(f"| {title} | {alert} | {fired['channel']} | {clock(start)} "
                     f"| {fired['time'] - start:.0f} s | {fired['action']} "
                     f"| {cleared['time'] - start:.0f} s | {failed} |")
         time.sleep(15)
+
+    time.sleep(10)  # let Filebeat ship the last lines
+    log_rows = []
+    for title, start, end in windows:
+        statuses, cause, p95 = log_evidence(start, end)
+        log_rows.append(f"| {title} | {statuses.get('200', 0)} | {statuses.get('500', 0)} "
+                        f"| {statuses.get('503', 0)} | {p95:.0f} ms | {cause} |")
+        print(f"  logs for '{title}': {statuses}, p95 {p95:.0f} ms, cause: {cause}", flush=True)
+    if not any(log_evidence(start, end)[0] for _, start, end in windows):
+        raise TimeoutError("no request logs reached Elasticsearch")
 
     report = [
         "# Drill report",
@@ -90,6 +133,14 @@ def main():
         *rows,
         "",
         f"Total test requests: {totals['requests']}, failed: {totals['failed']}.",
+        "",
+        "## Log evidence (Elasticsearch, via Filebeat)",
+        "",
+        "Requests the service logged while each alert was open, and the fault label most of them carried.",
+        "",
+        "| Fault | 200 | 500 | 503 | p95 latency | Cause found in the logs |",
+        "|---|---|---|---|---|---|",
+        *log_rows,
         "",
     ]
     with open(REPORT, "w", encoding="utf-8") as out:
