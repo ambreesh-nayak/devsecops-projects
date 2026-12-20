@@ -20,6 +20,7 @@ Before using any of this for real workloads, revisit the whole list.
 | CKV_AWS_117 | remediation Lambda | It only calls AWS APIs, so it needs no VPC | Same |
 | CKV_AWS_158, 173 | remediation logs and variables | AWS-managed encryption; the values are not secret | Customer KMS key |
 | CKV_AWS_272 | remediation Lambda | Code signing needs AWS Signer set up | Sign the package |
+| CKV2_AWS_3 | GuardDuty detector | Single-account lab, no AWS Organization | Enable GuardDuty for the whole organization |
 
 ## Kubernetes
 
