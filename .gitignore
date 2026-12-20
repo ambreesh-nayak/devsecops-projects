@@ -12,3 +12,6 @@ drill-report.md
 incidents.jsonl
 *.zip
 reports/
+coverage.xml
+.coverage
+.scannerwork/

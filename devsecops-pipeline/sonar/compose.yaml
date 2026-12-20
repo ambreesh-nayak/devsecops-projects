@@ -1,0 +1,8 @@
+# Throwaway SonarQube server for local scans. Data is lost on `down -v`.
+services:
+  sonarqube:
+    image: sonarqube:26.12.0.136340-community
+    environment:
+      # Single container lab: skip the production memory-map checks.
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    ports: ["127.0.0.1:9000:9000"]
