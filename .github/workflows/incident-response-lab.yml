@@ -64,6 +64,8 @@ jobs:
         run: ./elk/kibana-setup.sh
       - name: Run the incident drill (alerts, rollback and log evidence from Elasticsearch)
         run: python3 drill/drill.py
+      - name: Check every Grafana dashboard loads and every panel query runs
+        run: python3 grafana/check_dashboards.py
       - name: Add the report to the run summary
         run: cat drill-report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Show logs on failure

@@ -1,0 +1,204 @@
+{
+  "uid": "shop-api-slo",
+  "title": "shop-api SLO and error budget",
+  "description": "Availability SLO of 99.5% with error budget and multi-window burn rate.",
+  "tags": [
+    "shop-api",
+    "slo"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Availability, last 1 h",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.99
+              },
+              {
+                "color": "green",
+                "value": 0.995
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "1 - (sum(rate(http_requests_total{job=\"shop-api\",status=~\"5..\"}[1h])) / sum(rate(http_requests_total{job=\"shop-api\"}[1h])))",
+          "refId": "A",
+          "legendFormat": "availability"
+        }
+      ],
+      "description": "Share of requests that did not fail. Target: 99.5%."
+    },
+    {
+      "id": 2,
+      "title": "Error budget left, last 1 h",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.25
+              },
+              {
+                "color": "green",
+                "value": 0.5
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "1 - ((sum(rate(http_requests_total{job=\"shop-api\",status=~\"5..\"}[1h])) / sum(rate(http_requests_total{job=\"shop-api\"}[1h]))) / 0.005)",
+          "refId": "A",
+          "legendFormat": "budget left"
+        }
+      ],
+      "description": "1 = no budget used; 0 = the 0.5% allowance is spent; below 0 = SLO broken."
+    },
+    {
+      "id": 3,
+      "title": "Burn rate (1 = spending exactly the budget)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "(sum(rate(http_requests_total{job=\"shop-api\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{job=\"shop-api\"}[5m]))) / 0.005",
+          "refId": "A",
+          "legendFormat": "5 min window"
+        },
+        {
+          "expr": "(sum(rate(http_requests_total{job=\"shop-api\",status=~\"5..\"}[1h])) / sum(rate(http_requests_total{job=\"shop-api\"}[1h]))) / 0.005",
+          "refId": "B",
+          "legendFormat": "1 h window"
+        }
+      ],
+      "description": "Multi-window burn rate. Both lines above 14.4 means a 30-day budget would be gone in about 2 days: page."
+    },
+    {
+      "id": 4,
+      "title": "Success ratio over time",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "1 - (sum(rate(http_requests_total{job=\"shop-api\",status=~\"5..\"}[1m])) / sum(rate(http_requests_total{job=\"shop-api\"}[1m])))",
+          "refId": "A",
+          "legendFormat": "1 min"
+        },
+        {
+          "expr": "1 - (sum(rate(http_requests_total{job=\"shop-api\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{job=\"shop-api\"}[5m])))",
+          "refId": "B",
+          "legendFormat": "5 min"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Latency SLI: share of requests under 500 ms",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(http_request_duration_seconds_bucket{job=\"shop-api\",le=\"0.5\"}[5m])) / sum(rate(http_request_duration_seconds_count{job=\"shop-api\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "under 500 ms"
+        }
+      ]
+    }
+  ]
+}

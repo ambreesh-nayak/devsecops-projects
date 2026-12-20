@@ -57,7 +57,18 @@ docker compose up -d --build
 python3 drill/drill.py          # about 6 minutes, writes drill-report.md
 ```
 
-Grafana: http://127.0.0.1:3000 (dashboard "shop-api golden signals"). Kibana: http://127.0.0.1:5601
+Grafana: http://127.0.0.1:3000, with five dashboards provisioned from `grafana/dashboards/`:
+
+| Dashboard | Shows |
+|---|---|
+| shop-api golden signals | Traffic, error share, p95 latency |
+| shop-api SLO and error budget | 99.5% availability SLO, budget left, 5 min and 1 h burn rates, latency SLI |
+| Alerts and on-call overview | Alerts firing, pages and tickets sent, failed notifications, targets up |
+| shop-api logs (Elasticsearch) | Requests by status from the logs, p95 from the logs, errors by cause, latest errors |
+| Prometheus health | Scrape time, ingestion rate, series, rule evaluation time and failures |
+
+The pipeline checks that all five load and that every panel's query runs after the drill
+(`grafana/check_dashboards.py`). Kibana: http://127.0.0.1:5601
 (Discover > "shop-api: server errors"). Elasticsearch needs about 1 GB of memory. All ports listen on
 127.0.0.1 only, because the fault endpoint has no authentication.
 
