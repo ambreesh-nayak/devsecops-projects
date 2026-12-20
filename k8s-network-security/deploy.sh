@@ -26,4 +26,6 @@ if kubectl -n k8s-demo exec deploy/web -- nc -z -w 3 redis 6379; then
   echo "FAIL: web can reach redis"; exit 1
 fi
 echo "PASS: web reaches api and is blocked from redis"
+echo "RBAC test:"
+./rbac-test.sh
 echo "Open http://localhost:8080"

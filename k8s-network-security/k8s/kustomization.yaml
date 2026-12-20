@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: k8s-demo
 resources:
   - namespace.yaml
+  - rbac.yaml
   - redis.yaml
   - api.yaml
   - web.yaml
