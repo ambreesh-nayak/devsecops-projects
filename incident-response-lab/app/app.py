@@ -6,7 +6,7 @@ import random
 import time
 from datetime import datetime, timezone
 
-from flask import Flask, Response, g, jsonify, request
+from flask import Flask, Response, g, jsonify, request, request_finished
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
 # No cookies or sessions, and compose publishes the port on 127.0.0.1 only, so a
@@ -41,10 +41,10 @@ def start_timer():
     g.start = time.perf_counter()
 
 
-@app.after_request
-def log_request(response):
+def log_request(sender, response, **extra):
+    """Write the access log line once Flask has sent the response."""
     if request.path == "/metrics":
-        return response  # scraped every few seconds, not worth a log line
+        return  # scraped every few seconds, not worth a log line
     status = response.status_code
     # Field names follow the Elastic Common Schema, so they fit Filebeat's index template.
     entry = {
@@ -64,7 +64,9 @@ def log_request(response):
     if status >= 500:
         entry["error.message"] = "injected fault: " + ", ".join(faults) if faults else "unknown"
     access_log.info(json.dumps(entry))
-    return response
+
+
+request_finished.connect(log_request, app)
 
 
 @app.get("/")

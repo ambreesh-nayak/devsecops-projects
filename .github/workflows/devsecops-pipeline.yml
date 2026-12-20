@@ -36,15 +36,17 @@ jobs:
     defaults:
       run:
         working-directory: devsecops-pipeline
-    env:
-      # Throwaway server that lives only for this job, so a per-run password is enough.
-      SONAR_ADMIN_PASSWORD: Ci-Only-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
-      - run: pip install -r app/requirements-dev.txt
+      - run: pip install --only-binary :all: -r app/requirements-dev.txt
+      - name: Make a random admin password for the throwaway server
+        run: |
+          secret="Ci-$(openssl rand -hex 16)"
+          echo "::add-mask::$secret"
+          echo "SONAR_ADMIN_PASSWORD=$secret" >> "$GITHUB_ENV"
       - name: Start a SonarQube server
         run: docker compose -f sonar/compose.yaml up -d
       - name: Scan and enforce the quality gate
