@@ -29,6 +29,7 @@ The [AWS three-tier Terraform lab](aws-3tier-terraform/) demonstrates isolated n
 | [aws-auto-remediation](aws-auto-remediation/) | A Lambda that undoes internet-open firewall rules and public S3 settings, and alerts | [![aws-auto-remediation](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/aws-auto-remediation.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/aws-auto-remediation.yml) |
 | [k8s-policy-guardrails](k8s-policy-guardrails/) | Kyverno rules that refuse unsafe and unsigned pods, proven on a real Kind cluster | [![k8s-policy-guardrails](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/k8s-policy-guardrails.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/k8s-policy-guardrails.yml) |
 | [dast-zap](dast-zap/) | OWASP ZAP attacks a running website and fails the build on findings | [![dast-zap](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/dast-zap.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/dast-zap.yml) |
+| [jenkins-nexus-pipeline](jenkins-nexus-pipeline/) | Jenkins configured as code builds, tests and Trivy-scans a Spring Boot service, then publishes it to Nexus | [![jenkins-nexus-pipeline](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/jenkins-nexus-pipeline.yml/badge.svg)](https://github.com/ambreesh-nayak/devsecops-projects/actions/workflows/jenkins-nexus-pipeline.yml) |
 
 ## Security checks
 

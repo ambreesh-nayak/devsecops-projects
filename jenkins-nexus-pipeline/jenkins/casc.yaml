@@ -1,0 +1,52 @@
+# Jenkins configuration as code (JCasC): users, security, credentials and the job.
+# Values like ${JENKINS_ADMIN_PASSWORD} come from the container's environment.
+jenkins:
+  systemMessage: "SecureCloud release pipeline. Configured as code: edit jenkins/casc.yaml, not the UI."
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: ${JENKINS_ADMIN_PASSWORD}
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  crumbIssuer:
+    standard:
+      excludeClientIPFromCrumb: true
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: nexus-deployer
+              description: Nexus account that publishes releases
+              username: ${NEXUS_USER:-admin}
+              password: ${NEXUS_PASSWORD:-not-set}
+
+unclassified:
+  location:
+    url: http://127.0.0.1:8090/
+
+jobs:
+  - script: >
+      pipelineJob('securecloud-release') {
+        description('Build, test, scan and publish the SecureCloud Spring Boot service to Nexus.')
+        parameters {
+          booleanParam('PUBLISH', true, 'Publish the jar to Nexus (needs Nexus running, see README)')
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('file:///repo') }
+                branch('${PIPELINE_BRANCH:-main}')
+              }
+            }
+            scriptPath('jenkins-nexus-pipeline/Jenkinsfile')
+          }
+        }
+      }
