@@ -25,6 +25,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          # Full history: Jenkins clones this checkout, and git will not fetch branches out of a shallow clone.
+          fetch-depth: 0
       - name: Give Jenkins a branch to build
         run: git switch -c jenkins-ci
       - name: Make random passwords for this run
