@@ -9,7 +9,6 @@ Before using any of this for real workloads, revisit the whole list.
 |---|---|---|---|
 | CKV_AWS_2, 103, 378, CKV2_AWS_20 | web load balancer | No domain name, so no TLS certificate. Traffic is plain HTTP. | ACM certificate, HTTPS listener, redirect |
 | CKV_AWS_260 | web load balancer | It is a public website, so port 80 is open | Keep open, on 443 |
-| CKV2_AWS_28 | web load balancer | WAF costs money every month | Attach AWS WAF |
 | CKV_AWS_91 | web load balancer | Access logs need an S3 bucket | Turn on access logs |
 | CKV2_AWS_11 | VPC | Flow logs cost money | Turn on VPC flow logs |
 | CKV_AWS_150, 293 | load balancer, database | Deletion protection would block `terraform destroy` | Turn on |
