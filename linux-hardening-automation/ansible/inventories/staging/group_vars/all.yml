@@ -1,0 +1,10 @@
+---
+# staging: production settings, so a release is tested the way it will run.
+env_name: staging
+nginx_server_name: "staging.shop.example.com"
+docker_users: []
+# node_exporter is scraped from inside the VPC only; no public 9100.
+common_allowed_ports:
+  - "22"
+  - "80"
+  - "443"

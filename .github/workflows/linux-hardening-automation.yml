@@ -36,7 +36,12 @@ jobs:
           python-version: "3.12"
       - run: pip install ansible-core ansible-lint
       - run: ansible-galaxy collection install -r requirements.yml
-      - name: Syntax check
-        run: ansible-playbook site.yml --syntax-check
+      - name: Syntax check and variables, per environment
+        run: |
+          for env in dev staging prod; do
+            echo "== $env"
+            ansible-playbook -i "inventories/$env/hosts.ini" site.yml --syntax-check
+            ansible-inventory -i "inventories/$env/hosts.ini" --list --yaml | grep -q "env_name: $env"
+          done
       - name: ansible-lint
         run: ansible-lint

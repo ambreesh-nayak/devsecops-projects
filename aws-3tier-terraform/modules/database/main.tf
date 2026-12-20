@@ -19,7 +19,7 @@ resource "aws_security_group" "db" {
 
 resource "aws_db_instance" "this" {
   #checkov:skip=CKV_AWS_157:Multi-AZ is a variable, off in dev to limit cost
-  #checkov:skip=CKV_AWS_293:deletion protection would block terraform destroy
+  #checkov:skip=CKV_AWS_293:deletion protection is a variable, on in prod, off in dev and staging
   #checkov:skip=CKV_AWS_118:enhanced monitoring has a cost; not used in dev
   identifier                          = "${var.name}-mysql"
   engine                              = "mysql"
@@ -38,6 +38,29 @@ resource "aws_db_instance" "this" {
   vpc_security_group_ids              = [aws_security_group.db.id]
   multi_az                            = var.multi_az
   backup_retention_period             = 7
-  skip_final_snapshot                 = true
-  deletion_protection                 = false
+  performance_insights_enabled        = var.performance_insights
+  performance_insights_kms_key_id     = var.performance_insights ? aws_kms_key.db[0].arn : null
+  skip_final_snapshot                 = !var.deletion_protection
+  final_snapshot_identifier           = var.deletion_protection ? "${var.name}-mysql-final" : null
+  deletion_protection                 = var.deletion_protection
 }
+
+# Customer managed key for Performance Insights data, created only where it is on.
+resource "aws_kms_key" "db" {
+  count                   = var.performance_insights ? 1 : 0
+  description             = "${var.name} RDS Performance Insights"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "AccountAdministers"
+      Effect    = "Allow"
+      Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+      Action    = "kms:*"
+      Resource  = "*"
+    }]
+  })
+}
+
+data "aws_caller_identity" "current" {}

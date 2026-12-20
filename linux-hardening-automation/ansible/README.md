@@ -19,8 +19,26 @@ ansible-playbook site.yml                  # apply
 
 ## Configure
 
-1. Put your server IPs in `inventory/hosts.ini`.
+1. Put your server IPs in `inventories/<env>/hosts.ini` (dev, staging or prod).
 2. Put your admin user and public SSH key in `group_vars/all.yml`.
-3. Run `ansible all -m ping` to check the connection.
+3. Run `ansible all -i inventories/<env>/hosts.ini -m ping` to check the connection.
 
-Every role is idempotent: running the playbook again changes nothing unless the config changed. CI runs `ansible-lint` and a syntax check on every push.
+## Environments
+
+| | dev | staging | prod |
+|---|---|---|---|
+| Web servers | 1 | 2 | 3 |
+| Users in the `docker` group | `devops` | none | none |
+| Port 9100 (node_exporter) open in UFW | yes | no, VPC only | no, VPC only |
+| Site name | dev.shop.example.com | staging.shop.example.com | shop.example.com |
+
+Settings shared by all three live in `group_vars/all.yml`; each environment's differences live in
+`inventories/<env>/group_vars/all.yml`. Staging copies prod's settings, so a change is tested the
+way it will run. `ansible.cfg` points at dev by default; name the others explicitly:
+
+```bash
+ansible-playbook -i inventories/staging/hosts.ini site.yml --check --diff   # preview
+ansible-playbook -i inventories/prod/hosts.ini site.yml
+```
+
+Every role is idempotent: running the playbook again changes nothing unless the config changed. CI runs `ansible-lint`, and a syntax check and variable check for each environment, on every push.

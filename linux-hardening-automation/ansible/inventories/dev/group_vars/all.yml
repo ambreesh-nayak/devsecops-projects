@@ -1,0 +1,6 @@
+---
+# dev: open to the team for debugging.
+env_name: dev
+nginx_server_name: "dev.shop.example.com"
+docker_users:
+  - devops

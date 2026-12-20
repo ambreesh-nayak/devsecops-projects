@@ -6,12 +6,9 @@ terraform {
       version = "~> 5.0"
     }
   }
-  # backend "s3" {
-  #   bucket         = "my-tf-state-bucket"
-  #   key            = "3tier/dev/terraform.tfstate"
-  #   region         = "ap-south-1"
-  #   dynamodb_table = "terraform-locks"
-  # }
+  # Remote state with locking: terraform init -backend-config=backend.hcl
+  # (CI validates with -backend=false and never touches state.)
+  backend "s3" {}
 }
 
 provider "aws" {

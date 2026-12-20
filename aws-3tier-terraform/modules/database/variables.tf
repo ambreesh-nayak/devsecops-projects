@@ -33,3 +33,15 @@ variable "multi_az" {
   type    = bool
   default = false
 }
+
+variable "deletion_protection" {
+  description = "Refuse deletes and keep a final snapshot. On in prod."
+  type        = bool
+  default     = false
+}
+
+variable "performance_insights" {
+  description = "RDS Performance Insights (not available on db.t3.micro)"
+  type        = bool
+  default     = false
+}
