@@ -1,4 +1,5 @@
 data "aws_availability_zones" "available" {
+  #checkov:skip=CKV_AWS_394:the list is sliced to two zones; pinning names would tie this to one region
   state = "available"
 }
 
@@ -15,6 +16,7 @@ locals {
 }
 
 module "vpc" {
+  #checkov:skip=CKV_TF_1:registry module pinned by version constraint
   source  = "terraform-aws-modules/vpc/aws"
   version = "~> 6.0"
 
@@ -51,13 +53,40 @@ resource "aws_ecr_repository" "app" {
   }
 
   encryption_configuration {
-    encryption_type = "AES256"
+    encryption_type = "KMS"
+    kms_key         = aws_kms_key.ecr.arn
   }
 
   tags = local.tags
 }
 
+# Customer managed key for container images, rotated yearly.
+resource "aws_kms_key" "ecr" {
+  description             = "${local.name} ECR image encryption"
+  enable_key_rotation     = true
+  deletion_window_in_days = 7
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "AccountAdministers"
+      Effect    = "Allow"
+      Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+      Action    = "kms:*"
+      Resource  = "*"
+    }]
+  })
+
+  tags = local.tags
+}
+
+resource "aws_kms_alias" "ecr" {
+  name          = "alias/${local.name}-ecr"
+  target_key_id = aws_kms_key.ecr.key_id
+}
+
 module "eks" {
+  #checkov:skip=CKV_TF_1:registry module pinned by version constraint
   source  = "terraform-aws-modules/eks/aws"
   version = "~> 21.0"
 

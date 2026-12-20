@@ -9,7 +9,9 @@ from datetime import datetime, timezone
 from flask import Flask, Response, g, jsonify, request
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
-app = Flask(__name__)
+# No cookies or sessions, and compose publishes the port on 127.0.0.1 only, so a
+# cross-site request from a browser has no credentials to ride on.
+app = Flask(__name__)  # NOSONAR python:S4502
 
 # One JSON line per request, to stdout and (when LOG_FILE is set) to a file that
 # Filebeat ships to Elasticsearch, where Kibana can filter on every field.
@@ -97,4 +99,6 @@ def clear_fault():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8080, threaded=True)  # nosec B104  # compose publishes on 127.0.0.1 only
+    # The image sets HOST=0.0.0.0 so other containers can reach it; compose publishes
+    # the port on 127.0.0.1 only. Run directly, it stays on the loopback interface.
+    app.run(host=os.getenv("HOST", "127.0.0.1"), port=8080, threaded=True)
