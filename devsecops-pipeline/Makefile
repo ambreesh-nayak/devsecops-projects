@@ -1,4 +1,4 @@
-.PHONY: install test lint run docker-build up down tf-plan k8s-apply helm-install
+.PHONY: install test lint sonar run docker-build up down tf-plan k8s-apply helm-install
 
 install:
 	pip install -r app/requirements-dev.txt
@@ -8,6 +8,10 @@ test:
 
 lint:
 	flake8 app --max-line-length 100
+
+sonar:
+	docker compose -f sonar/compose.yaml up -d
+	./sonar/scan.sh
 
 run:
 	python app/main.py

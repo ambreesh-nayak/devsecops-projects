@@ -1,0 +1,22 @@
+# Jenkins and Nexus on one machine. Ports listen on 127.0.0.1 only.
+services:
+  jenkins:
+    build: ./jenkins
+    environment:
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?copy .env.example to .env and set passwords}
+      NEXUS_PASSWORD: ${NEXUS_PASSWORD:-}
+      PIPELINE_BRANCH: ${PIPELINE_BRANCH:-main}
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - ..:/repo:ro          # the pipeline checks out this repository from here
+    ports: ["127.0.0.1:8090:8080"]
+  nexus:
+    image: sonatype/nexus3:3.99.2
+    volumes:
+      - nexus-data:/nexus-data
+    ports: ["127.0.0.1:8081:8081"]
+    profiles: [nexus]         # start with: docker compose --profile nexus up -d
+
+volumes:
+  jenkins-home:
+  nexus-data:

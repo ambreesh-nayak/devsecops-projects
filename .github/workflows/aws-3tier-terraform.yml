@@ -22,11 +22,13 @@ jobs:
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
       - name: terraform fmt
         run: terraform fmt -check -recursive
-      - name: terraform validate
-        working-directory: aws-3tier-terraform/envs/dev
+      - name: terraform validate (state backend and every environment)
         run: |
-          terraform init -backend=false
-          terraform validate
+          for dir in state-backend envs/dev envs/staging envs/prod; do
+            echo "== $dir"
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+          done
       - uses: terraform-linters/setup-tflint@90f302c255ef959cbfb4bd10581afecdb7ece3e6 # v4
       - name: tflint
         run: |

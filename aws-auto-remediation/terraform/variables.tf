@@ -19,3 +19,9 @@ variable "alert_email" {
   type        = string
   default     = ""
 }
+
+variable "guardduty_min_severity" {
+  description = "Lowest GuardDuty severity (1-10) that reaches the function. 7 is High."
+  type        = number
+  default     = 7
+}

@@ -1,0 +1,9 @@
+---
+# prod: nobody is in the docker group (it is root-equivalent); deploys go through CI.
+env_name: prod
+nginx_server_name: "shop.example.com"
+docker_users: []
+common_allowed_ports:
+  - "22"
+  - "80"
+  - "443"

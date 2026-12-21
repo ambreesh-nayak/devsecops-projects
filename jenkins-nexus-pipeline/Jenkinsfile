@@ -1,0 +1,101 @@
+// Release pipeline for the SecureCloud Spring Boot service (securecloud-enterprise/app).
+// Build and test with Maven, block on known vulnerabilities with Trivy, then publish a
+// versioned jar to the Nexus maven-releases repository and check that Nexus has it.
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        timeout(time: 30, unit: 'MINUTES')
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    parameters {
+        booleanParam(name: 'PUBLISH', defaultValue: true,
+                     description: 'Publish the jar to Nexus (needs Nexus running, see README)')
+    }
+
+    environment {
+        APP_DIR         = 'securecloud-enterprise/app'
+        NEXUS_URL       = 'http://nexus:8081'
+        RELEASE_VERSION = "1.0.${env.BUILD_NUMBER}"
+        MAVEN_ARGS      = '-B -ntp'
+    }
+
+    stages {
+        stage('Version') {
+            steps {
+                dir(env.APP_DIR) {
+                    // Every build gets its own version: Nexus refuses to overwrite a release.
+                    sh 'mvn $MAVEN_ARGS versions:set -DnewVersion=$RELEASE_VERSION -DgenerateBackupPoms=false'
+                }
+            }
+        }
+
+        stage('Build and test') {
+            steps {
+                dir(env.APP_DIR) {
+                    sh 'mvn $MAVEN_ARGS verify'
+                }
+            }
+            post {
+                always {
+                    junit testResults: "${env.APP_DIR}/target/surefire-reports/*.xml", allowEmptyResults: false
+                }
+            }
+        }
+
+        stage('Vulnerability gate (Trivy)') {
+            steps {
+                dir(env.APP_DIR) {
+                    // Fails on any high or critical flaw that has a fixed version available.
+                    sh '''
+                        trivy rootfs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+                          --exit-code 1 --no-progress target/securecloud-$RELEASE_VERSION.jar
+                    '''
+                }
+            }
+        }
+
+        stage('Publish to Nexus') {
+            when { expression { params.PUBLISH } }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'nexus-deployer',
+                                                  usernameVariable: 'NEXUS_USER',
+                                                  passwordVariable: 'NEXUS_PASS')]) {
+                    dir(env.APP_DIR) {
+                        // settings.xml reads the user and password from the environment.
+                        sh '''
+                            mvn $MAVEN_ARGS -s "$WORKSPACE/jenkins-nexus-pipeline/maven-settings.xml" \
+                              deploy -DskipTests \
+                              -DaltDeploymentRepository=nexus::$NEXUS_URL/repository/maven-releases/
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Verify in Nexus') {
+            when { expression { params.PUBLISH } }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'nexus-deployer',
+                                                  usernameVariable: 'NEXUS_USER',
+                                                  passwordVariable: 'NEXUS_PASS')]) {
+                    sh '''
+                        curl -fsS -u "$NEXUS_USER:$NEXUS_PASS" \
+                          "$NEXUS_URL/service/rest/v1/search/assets?repository=maven-releases&maven.artifactId=securecloud&maven.baseVersion=$RELEASE_VERSION&maven.extension=jar" \
+                          | grep -q "securecloud-$RELEASE_VERSION.jar"
+                        echo "Nexus has securecloud $RELEASE_VERSION"
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            archiveArtifacts artifacts: "${env.APP_DIR}/target/securecloud-*.jar", fingerprint: true
+        }
+    }
+}

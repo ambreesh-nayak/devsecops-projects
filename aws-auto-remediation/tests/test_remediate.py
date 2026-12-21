@@ -201,3 +201,77 @@ def test_a_call_that_failed_is_ignored(aws):
 
 def test_unrelated_event_is_ignored(aws):
     assert remediate.handler(event("RunInstances"), None)["action"] == "none"
+
+
+# --- GuardDuty and Security Hub findings -------------------------------------------------
+
+def guardduty(kind, resource, severity=8.0):
+    return {"detail-type": "GuardDuty Finding",
+            "detail": {"type": kind, "severity": severity, "resource": resource}}
+
+
+def security_hub(control, resource_arn, status="FAILED"):
+    finding = {"Compliance": {"Status": status, "SecurityControlId": control},
+               "Resources": [{"Id": resource_arn}]}
+    return {"detail-type": "Security Hub Findings - Imported",
+            "detail": {"findings": [finding]}}
+
+
+def test_guardduty_public_bucket_finding_blocks_the_bucket(aws):
+    name = bucket()
+
+    finding = guardduty("Policy:S3/BucketAnonymousAccessGranted",
+                        {"s3BucketDetails": [{"name": name}]})
+
+    result = remediate.handler(finding, None)
+
+    assert result["action"] == "blocked"
+    assert block_settings(name)["BlockPublicPolicy"] is True
+
+
+def test_guardduty_finding_it_cannot_fix_is_sent_as_an_alert(aws):
+    finding = guardduty("UnauthorizedAccess:EC2/SSHBruteForce",
+                        {"resourceType": "Instance",
+                         "instanceDetails": {"instanceId": "i-0abc"}})
+
+    result = remediate.handler(finding, None)
+
+    assert result["action"] == "alerted"
+    alert = aws()[0]
+    assert alert["resource"] == "i-0abc"
+    assert "SSHBruteForce" in alert["finding"]
+
+
+def test_security_hub_ssh_control_removes_the_rule(aws):
+    group = security_group([open_port(22)])
+    arn = f"arn:aws:ec2:ap-south-1:123456789012:security-group/{group}"
+
+    [result] = remediate.handler(security_hub("EC2.13", arn), None)
+
+    assert result["action"] == "removed"
+    assert cidrs(group) == []
+
+
+def test_security_hub_bucket_control_blocks_public_access(aws):
+    name = bucket()
+
+    [result] = remediate.handler(security_hub("S3.8", f"arn:aws:s3:::{name}"), None)
+
+    assert result["action"] == "blocked"
+
+
+def test_security_hub_passed_finding_is_ignored(aws):
+    group = security_group([open_port(22)])
+    arn = f"arn:aws:ec2:ap-south-1:123456789012:security-group/{group}"
+
+    [result] = remediate.handler(security_hub("EC2.13", arn, status="PASSED"), None)
+
+    assert result["action"] == "none"
+    assert cidrs(group) == ["0.0.0.0/0"]
+
+
+def test_security_hub_control_it_does_not_fix_is_ignored(aws):
+    [result] = remediate.handler(security_hub("IAM.6", "arn:aws:iam::123456789012:root"), None)
+
+    assert result["action"] == "none"
+    assert aws() == []

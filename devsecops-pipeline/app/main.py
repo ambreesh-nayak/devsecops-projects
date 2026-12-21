@@ -5,14 +5,16 @@ import time
 from flask import Flask, jsonify
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
-app = Flask(__name__)
+# Read-only JSON API: every route is GET, and there are no cookies or sessions,
+# so cross-site request forgery has nothing to forge.
+app = Flask(__name__)  # NOSONAR python:S4502
 
 REQUESTS = Counter("app_requests_total", "Total HTTP requests", ["endpoint"])
 LATENCY = Histogram("app_request_latency_seconds", "Request latency", ["endpoint"])
 START_TIME = time.time()
 
 
-@app.route("/")
+@app.get("/")
 def index():
     REQUESTS.labels(endpoint="/").inc()
     with LATENCY.labels(endpoint="/").time():
@@ -23,22 +25,22 @@ def index():
         )
 
 
-@app.route("/health")
+@app.get("/health")
 def health():
     REQUESTS.labels(endpoint="/health").inc()
     return jsonify(status="ok", uptime_seconds=round(time.time() - START_TIME, 2))
 
 
-@app.route("/ready")
+@app.get("/ready")
 def ready():
     return jsonify(status="ready")
 
 
-@app.route("/metrics")
+@app.get("/metrics")
 def metrics():
     return generate_latest(), 200, {"Content-Type": CONTENT_TYPE_LATEST}
 
 
 if __name__ == "__main__":
-    # The container must listen on all interfaces.
-    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "8080")))  # nosec B104
+    # Development server only; the container runs gunicorn instead.
+    app.run(host=os.getenv("HOST", "127.0.0.1"), port=int(os.getenv("PORT", "8080")))

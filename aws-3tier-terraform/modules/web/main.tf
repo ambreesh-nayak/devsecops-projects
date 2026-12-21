@@ -63,7 +63,6 @@ resource "aws_security_group" "app" {
 resource "aws_lb" "this" {
   #checkov:skip=CKV_AWS_91:access logs need an S3 bucket; left out of the dev lab
   #checkov:skip=CKV_AWS_150:deletion protection would block terraform destroy
-  #checkov:skip=CKV2_AWS_28:WAF has a monthly cost; not used in the dev lab
   #checkov:skip=CKV2_AWS_20:no domain name, so no TLS certificate to redirect to
   name                       = "${var.name}-alb"
   load_balancer_type         = "application"

@@ -1,0 +1,44 @@
+name: jenkins-nexus-pipeline
+
+# Builds the Jenkins image, starts it with its configuration as code, and runs the real
+# Jenkins job against this commit. Publishing to Nexus is switched off here because Nexus
+# Community Edition only accepts uploads after a person accepts its licence (see README).
+on:
+  push:
+    branches: [main]
+    paths: ["jenkins-nexus-pipeline/**", "securecloud-enterprise/app/**", ".github/workflows/jenkins-nexus-pipeline.yml"]
+  pull_request:
+    paths: ["jenkins-nexus-pipeline/**", "securecloud-enterprise/app/**", ".github/workflows/jenkins-nexus-pipeline.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  jenkins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: jenkins-nexus-pipeline
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          # Full history: Jenkins clones this checkout, and git will not fetch branches out of a shallow clone.
+          fetch-depth: 0
+      - name: Give Jenkins a branch to build
+        run: git switch -c jenkins-ci
+      - name: Make random passwords for this run
+        run: |
+          secret="Ci-$(openssl rand -hex 16)"
+          echo "::add-mask::$secret"
+          echo "JENKINS_ADMIN_PASSWORD=$secret" >> "$GITHUB_ENV"
+          echo "PIPELINE_BRANCH=jenkins-ci" >> "$GITHUB_ENV"
+      - name: Build and start Jenkins
+        run: docker compose up -d --build jenkins
+      - name: Run the securecloud-release job (build, test, Trivy gate)
+        run: ./scripts/run-pipeline.sh PUBLISH=false
+      - name: Jenkins logs on failure
+        if: failure()
+        run: docker compose logs --tail 200 jenkins

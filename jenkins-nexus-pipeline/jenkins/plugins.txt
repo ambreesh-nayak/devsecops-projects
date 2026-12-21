@@ -1,0 +1,8 @@
+# Jenkins plugins, resolved with their dependencies by jenkins-plugin-cli at image build time.
+configuration-as-code
+job-dsl
+workflow-aggregator
+git
+credentials-binding
+timestamper
+junit

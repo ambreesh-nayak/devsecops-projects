@@ -29,6 +29,32 @@ jobs:
       - run: flake8 app --max-line-length 100
       - run: pytest -q app
 
+  sonarqube:
+    name: SAST (SonarQube quality gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: devsecops-pipeline
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: pip install --only-binary :all: -r app/requirements-dev.txt
+      - name: Make a random admin password for the throwaway server
+        run: |
+          secret="Ci-$(openssl rand -hex 16)"
+          echo "::add-mask::$secret"
+          echo "SONAR_ADMIN_PASSWORD=$secret" >> "$GITHUB_ENV"
+      - name: Start a SonarQube server
+        run: docker compose -f sonar/compose.yaml up -d
+      - name: Scan and enforce the quality gate
+        run: ./sonar/scan.sh
+      - name: Server logs on failure
+        if: failure()
+        run: docker compose -f sonar/compose.yaml logs --tail 200
+
   iac:
     runs-on: ubuntu-latest
     steps:
@@ -44,7 +70,7 @@ jobs:
       - run: helm lint devsecops-pipeline/helm/devops-app
 
   image:
-    needs: [test, iac]
+    needs: [test, sonarqube, iac]
     runs-on: ubuntu-latest
     permissions:
       contents: read

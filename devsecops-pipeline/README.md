@@ -26,7 +26,30 @@ Pushing and signing happen only on `main`.
 | `terraform/` | VPC, EKS and ECR (KMS encrypted, scan on push) |
 | `k8s/`, `helm/` | Deployment with non-root user, read-only filesystem, no capabilities; HPA, NetworkPolicy |
 | `k8s/argocd-application.yaml` | Argo CD keeps a cluster in sync with `k8s/` |
+| `sonar/`, `sonar-project.properties` | SonarQube SAST scan with a quality gate on the whole code base |
 | `monitoring/` | Prometheus scrape config, alert rules, Grafana data source |
+
+## SonarQube quality gate
+
+The `sonarqube` job starts a throwaway SonarQube Community server, gives it a per-run admin password,
+creates a short-lived token, measures test coverage and runs the scanner. It fails the build unless
+the whole code base (not only new code) passes this gate:
+
+| Condition | Fails when |
+|---|---|
+| Coverage | below 80% |
+| Bugs, vulnerabilities | more than 0 |
+| Security hotspots reviewed | below 100% |
+| Code smells | more than 5 |
+| Duplicated lines | above 3% |
+
+The first scan found two vulnerabilities, both fixed: the development server bound to every
+interface (now `127.0.0.1` unless `HOST` is set; the container uses gunicorn), and a CSRF warning
+that does not apply to a GET-only API with no cookies (marked with the reason in `app/main.py`).
+
+```bash
+SONAR_ADMIN_PASSWORD='<choose one>' make sonar   # then open http://localhost:9000
+```
 
 ## Run locally
 

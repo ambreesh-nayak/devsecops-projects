@@ -1,0 +1,106 @@
+# Role-based access control (RBAC) for the k8s-demo namespace.
+#
+# Workload identities: each service runs as its own service account with no
+# permissions and no mounted token, so a compromised pod cannot call the
+# Kubernetes API at all.
+#
+# People and pipelines: two namespaced roles, never cluster-wide.
+#   release-bot  may roll out new images to the three workloads and read status.
+#   auditor      may read workloads and logs, but never Secrets.
+# Neither role may read Secrets, exec into pods, or change RBAC itself.
+# rbac-test.sh proves each of these with `kubectl auth can-i`.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: api
+  namespace: k8s-demo
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: web
+  namespace: k8s-demo
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: redis
+  namespace: k8s-demo
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: release-bot
+  namespace: k8s-demo
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: auditor
+  namespace: k8s-demo
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deployer
+  namespace: k8s-demo
+rules:
+  # Change only the image and replica count of the named workloads.
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["api", "web"]
+    verbs: ["get", "patch", "update"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
+    resourceNames: ["redis"]
+    verbs: ["get", "patch", "update"]
+  # Watch the rollout finish.
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets", "replicasets"]
+    verbs: ["list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: viewer
+  namespace: k8s-demo
+rules:
+  - apiGroups: ["", "apps", "networking.k8s.io"]
+    resources: ["pods", "pods/log", "services", "configmaps", "deployments", "statefulsets", "networkpolicies"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: release-bot-deployer
+  namespace: k8s-demo
+subjects:
+  - kind: ServiceAccount
+    name: release-bot
+    namespace: k8s-demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: deployer
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: auditor-viewer
+  namespace: k8s-demo
+subjects:
+  - kind: ServiceAccount
+    name: auditor
+    namespace: k8s-demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: viewer

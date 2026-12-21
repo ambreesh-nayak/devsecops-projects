@@ -6,12 +6,9 @@ terraform {
       version = "~> 5.0"
     }
   }
-  # backend "s3" {
-  #   bucket         = "my-tf-state-bucket"
-  #   key            = "3tier/dev/terraform.tfstate"
-  #   region         = "ap-south-1"
-  #   dynamodb_table = "terraform-locks"
-  # }
+  # Remote state with locking: terraform init -backend-config=backend.hcl
+  # (CI validates with -backend=false and never touches state.)
+  backend "s3" {}
 }
 
 provider "aws" {
@@ -30,6 +27,18 @@ variable "region" {
   default = "ap-south-1"
 }
 
+variable "domain_name" {
+  description = "Optional site name in Route 53, such as shop.example.com"
+  type        = string
+  default     = ""
+}
+
+variable "route53_zone_id" {
+  description = "Hosted zone for domain_name"
+  type        = string
+  default     = ""
+}
+
 module "network" {
   source = "../../modules/network"
   name   = "dev-3tier"
@@ -43,6 +52,8 @@ module "web" {
   public_subnet_ids = module.network.public_subnet_ids
   app_subnet_ids    = module.network.app_subnet_ids
   vpc_cidr          = module.network.vpc_cidr_block
+  domain_name       = var.domain_name
+  route53_zone_id   = var.route53_zone_id
 }
 
 module "database" {
@@ -54,7 +65,7 @@ module "database" {
 }
 
 output "website_url" {
-  value = "http://${module.web.alb_dns_name}"
+  value = module.web.site_url
 }
 
 output "db_endpoint" {
