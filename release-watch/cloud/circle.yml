@@ -1,0 +1,11 @@
+version: 2.1
+jobs:
+  verify:
+    docker:
+      - image: cimg/python:3.13
+    steps:
+      - checkout
+      - run: cd release-watch && python3 -m unittest discover -s tests
+workflows:
+  release:
+    jobs: [verify]

@@ -52,9 +52,20 @@ jobs:
           persist-credentials: false
       - run: |
           base=https://github.com/kubernetes-sigs/kind/releases/download/v0.27.0
-          curl -fsSLO "$base/kind-linux-amd64"
-          curl -fsSLO "$base/kind-linux-amd64.sha256sum"
+          curl --proto '=https' --proto-redir '=https' -fsSLO "$base/kind-linux-amd64"
+          curl --proto '=https' --proto-redir '=https' -fsSLO "$base/kind-linux-amd64.sha256sum"
           sha256sum -c kind-linux-amd64.sha256sum
           chmod +x kind-linux-amd64
           ./kind-linux-amd64 create cluster --wait 120s
           bash tests/access.sh
+  portability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: bash tests/preflight.sh
+      - run: bash tests/tls.sh
+      - run: mkdir -p build && bash tests/metrics.sh
+      - run: bash tests/platform.sh

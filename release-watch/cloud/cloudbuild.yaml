@@ -1,0 +1,4 @@
+steps:
+  - name: python:3.13-slim
+    dir: release-watch
+    args: ['python', '-m', 'unittest', 'discover', '-s', 'tests']

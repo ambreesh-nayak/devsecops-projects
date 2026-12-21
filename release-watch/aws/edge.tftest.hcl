@@ -11,6 +11,7 @@ mock_provider "aws" {
   }
 }
 variables {
+  waf_log_group_arn = "arn:aws:logs:ap-south-1:123456789012:log-group:aws-waf-logs-watch"
   domain   = "example.org"
   alb_name = "release"
 }
@@ -21,7 +22,7 @@ run "dev" {
     enable_account_controls = false
   }
   assert {
-    condition     = aws_route53_record.release.name == "release-dev.example.org" && one(aws_wafv2_web_acl.edge.rule).statement[0].rate_based_statement[0].limit == 100
+    condition     = aws_route53_record.release.name == "release-dev.example.org" && one([for rule in aws_wafv2_web_acl.edge.rule : rule.statement[0].rate_based_statement[0].limit if rule.name == "per-ip"]) == 100
     error_message = "Unexpected DNS or IP limit."
   }
   assert {
@@ -36,7 +37,7 @@ run "staging" {
     enable_account_controls = false
   }
   assert {
-    condition     = aws_route53_record.release.name == "release-staging.example.org" && one(aws_wafv2_web_acl.edge.rule).statement[0].rate_based_statement[0].limit == 500
+    condition     = aws_route53_record.release.name == "release-staging.example.org" && one([for rule in aws_wafv2_web_acl.edge.rule : rule.statement[0].rate_based_statement[0].limit if rule.name == "per-ip"]) == 500
     error_message = "Unexpected DNS or IP limit."
   }
   assert {
@@ -51,7 +52,7 @@ run "prod" {
     enable_account_controls = true
   }
   assert {
-    condition     = aws_route53_record.release.name == "release-prod.example.org" && one(aws_wafv2_web_acl.edge.rule).statement[0].rate_based_statement[0].limit == 2000
+    condition     = aws_route53_record.release.name == "release-prod.example.org" && one([for rule in aws_wafv2_web_acl.edge.rule : rule.statement[0].rate_based_statement[0].limit if rule.name == "per-ip"]) == 2000
     error_message = "Unexpected DNS or IP limit."
   }
   assert {

@@ -59,6 +59,24 @@ resource "aws_wafv2_web_acl" "edge" {
     allow {}
   }
   rule {
+    name     = "known-bad-inputs"
+    priority = 0
+    override_action {
+      none {}
+    }
+    statement {
+      managed_rule_group_statement {
+        name        = "AWSManagedRulesKnownBadInputsRuleSet"
+        vendor_name = "AWS"
+      }
+    }
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "${local.name}-bad-inputs"
+      sampled_requests_enabled   = false
+    }
+  }
+  rule {
     name     = "per-ip"
     priority = 1
     action {
@@ -73,13 +91,13 @@ resource "aws_wafv2_web_acl" "edge" {
     visibility_config {
       cloudwatch_metrics_enabled = true
       metric_name                = "${local.name}-blocked"
-      sampled_requests_enabled   = true
+      sampled_requests_enabled   = false
     }
   }
   visibility_config {
     cloudwatch_metrics_enabled = true
     metric_name                = local.name
-    sampled_requests_enabled   = true
+    sampled_requests_enabled   = false
   }
 }
 
@@ -98,4 +116,29 @@ resource "aws_route53_record" "release" {
     evaluate_target_health = true
   }
   depends_on = [aws_wafv2_web_acl_association.edge]
+}
+
+resource "aws_guardduty_organization_configuration" "regional" {
+  count                            = var.enable_account_controls ? 1 : 0
+  detector_id                      = aws_guardduty_detector.regional[0].id
+  auto_enable_organization_members = "NEW"
+}
+
+variable "waf_log_group_arn" {
+  description = "ARN of an existing encrypted aws-waf-logs- log group without the wildcard suffix."
+  type        = string
+}
+
+resource "aws_wafv2_web_acl_logging_configuration" "edge" {
+  resource_arn            = aws_wafv2_web_acl.edge.arn
+  log_destination_configs = [var.waf_log_group_arn]
+  redacted_fields {
+    single_header { name = "authorization" }
+  }
+  redacted_fields {
+    single_header { name = "cookie" }
+  }
+  redacted_fields {
+    query_string {}
+  }
 }
