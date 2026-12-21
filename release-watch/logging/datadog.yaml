@@ -1,0 +1,12 @@
+datadog:
+  apiKeyExistingSecret: datadog-secret
+  apm:
+    socketEnabled: true
+  logs:
+    enabled: true
+    containerCollectAll: false
+  processAgent:
+    enabled: true
+    processCollection: true
+  kubeStateMetricsCore:
+    enabled: true
