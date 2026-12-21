@@ -1,12 +1,8 @@
-data "aws_availability_zones" "available" {
-  state = "available"
-}
-
 data "aws_caller_identity" "current" {}
 
 locals {
   name = "${var.project}-${var.environment}"
-  azs  = slice(data.aws_availability_zones.available.names, 0, 2)
+  azs  = [for suffix in ["a", "b"] : "${var.aws_region}${suffix}"]
   tags = {
     Project     = var.project
     Environment = var.environment
@@ -15,8 +11,7 @@ locals {
 }
 
 module "vpc" {
-  source  = "terraform-aws-modules/vpc/aws"
-  version = "~> 6.0"
+  source = "git::https://github.com/terraform-aws-modules/terraform-aws-vpc.git?ref=a0307d4d1807de60b3868b96ef1b369808289157"
 
   name = local.name
   cidr = var.vpc_cidr
@@ -51,15 +46,14 @@ resource "aws_ecr_repository" "app" {
   }
 
   encryption_configuration {
-    encryption_type = "AES256"
+    encryption_type = "KMS"
   }
 
   tags = local.tags
 }
 
 module "eks" {
-  source  = "terraform-aws-modules/eks/aws"
-  version = "~> 21.0"
+  source = "git::https://github.com/terraform-aws-modules/terraform-aws-eks.git?ref=d97712a888093b0106651e1534d80f986fb67477"
 
   name               = local.name
   kubernetes_version = var.kubernetes_version

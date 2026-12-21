@@ -1,0 +1,17 @@
+plugins { id 'base' }
+
+tasks.register('verifySamples', Exec) {
+    commandLine 'python3', '-m', 'unittest', 'discover', '-s', 'tests'
+}
+check.dependsOn verifySamples
+
+tasks.register('bundle', Zip) {
+    dependsOn check
+    from("watch.py", "README.md")
+    from("logging") { into "logging" }
+    from("ops") { into "ops" }
+    archiveFileName = 'release-watch.zip'
+    destinationDirectory = layout.buildDirectory.dir('dist')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
