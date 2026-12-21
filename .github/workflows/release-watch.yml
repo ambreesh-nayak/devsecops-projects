@@ -1,0 +1,73 @@
+name: Release Watch
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: release-watch
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -v
+      - run: gradle --no-daemon bundle
+      - run: bash tests/publish.sh
+      - run: |
+          pipx install ansible-core
+          bash tests/environments.sh
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: fs
+          scan-ref: release-watch
+          scanners: vuln,secret,misconfig
+          exit-code: '1'
+  edge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: 1.12.2
+      - run: |
+          cd aws
+          terraform init -backend=false
+          terraform validate
+          terraform test
+  permissions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          base=https://github.com/kubernetes-sigs/kind/releases/download/v0.27.0
+          curl --proto '=https' --proto-redir '=https' -fsSLO "$base/kind-linux-amd64"
+          curl --proto '=https' --proto-redir '=https' -fsSLO "$base/kind-linux-amd64.sha256sum"
+          sha256sum -c kind-linux-amd64.sha256sum
+          chmod +x kind-linux-amd64
+          ./kind-linux-amd64 create cluster --wait 120s
+          bash tests/access.sh
+  portability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: bash tests/preflight.sh
+      - run: bash tests/tls.sh
+      - run: bash tests/trace.sh
+      - run: mkdir -p build && bash tests/metrics.sh
+      - run: bash tests/platform.sh

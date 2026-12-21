@@ -1,0 +1,26 @@
+- name: Install the promotion check into an isolated environment
+  hosts: watch
+  gather_facts: false
+  vars:
+    target: "{{ playbook_dir }}/../build/{{ inventory_hostname }}"
+  tasks:
+    - name: Require a known environment
+      ansible.builtin.assert:
+        that: inventory_hostname in ['dev', 'staging', 'prod']
+    - name: Create private release directory
+      ansible.builtin.file:
+        path: "{{ target }}"
+        state: directory
+        mode: "0700"
+    - name: Install evaluator
+      ansible.builtin.copy:
+        src: ../watch.py
+        dest: "{{ target }}/watch.py"
+        mode: "0600"
+    - name: Bind evaluator to this environment
+      ansible.builtin.copy:
+        dest: "{{ target }}/check"
+        mode: "0700"
+        content: |
+          #!/bin/sh
+          exec python3 "$(dirname "$0")/watch.py" "{{ inventory_hostname }}"

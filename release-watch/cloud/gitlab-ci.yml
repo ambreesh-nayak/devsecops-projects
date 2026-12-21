@@ -1,0 +1,5 @@
+test-release:
+  image: python:3.13-slim
+  script:
+    - cd release-watch
+    - python3 -m unittest discover -s tests

@@ -1,0 +1,7 @@
+trigger:
+  - main
+pool:
+  vmImage: ubuntu-latest
+steps:
+  - bash: cd release-watch && python3 -m unittest discover -s tests
+    displayName: Validate release decisions

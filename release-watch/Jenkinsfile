@@ -1,0 +1,35 @@
+pipeline {
+  agent any
+  options { disableConcurrentBuilds() }
+  stages {
+    stage('Verify and bundle') {
+      steps { dir('release-watch') { sh 'gradle clean bundle' } }
+    }
+    stage('Analyze') {
+      steps {
+        dir('release-watch') {
+          withSonarQubeEnv('release-quality') {
+            sh 'sonar-scanner -Dsonar.projectKey=release-watch -Dsonar.sources=watch.py -Dsonar.tests=tests'
+          }
+        }
+      }
+    }
+    stage('Quality gate') {
+      steps {
+        timeout(time: 10, unit: 'MINUTES') {
+          waitForQualityGate abortPipeline: true
+        }
+      }
+    }
+    stage('Publish immutable release') {
+      when { branch 'main' }
+      steps {
+        dir('release-watch') {
+          withCredentials([file(credentialsId: 'nexus-netrc', variable: 'AUTH_FILE')]) {
+            sh 'bash ops/publish.sh'
+          }
+        }
+      }
+    }
+  }
+}

@@ -7,6 +7,12 @@ Hands-on projects by **Ambareesh Nayak** (Pune), with security checks built into
 These are practice projects. None of them has served production traffic, and the AWS Terraform is
 validated and scanned but not applied to a live account by the pipelines.
 
+## Release Watch
+
+[Try the canary decision lab](release-watch) · [Inspect the skill evidence map](EVIDENCE.md) · [Review the tests](.github/workflows/release-watch.yml)
+
+Compare the same request sample across three deployment environments, inspect the AWS mock plans and test what a Kubernetes observer can read.
+
 ## Start here: three-tier application projects
 
 | Project | Application tiers | What to review |
@@ -58,3 +64,4 @@ pip-audit -r devsecops-pipeline/app/requirements-dev.txt
 checkov -d . --skip-path k8s-policy-guardrails/tests --framework terraform kubernetes dockerfile ansible github_actions
 gitleaks git .
 ```
+
