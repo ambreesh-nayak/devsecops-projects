@@ -22,5 +22,5 @@ class Assets(unittest.TestCase):
     def test_gate_before_upload(self):
         pipeline = Path("Jenkinsfile").read_text()
         self.assertLess(pipeline.index("waitForQualityGate abortPipeline: true"),
-                        pipeline.index("--upload-file"))
+                        pipeline.index("bash ops/publish.sh"))
         self.assertIn("when { branch 'main' }", pipeline)

@@ -10,3 +10,8 @@ datadog:
     processCollection: true
   kubeStateMetricsCore:
     enabled: true
+  otlp:
+    receiver:
+      protocols:
+        http:
+          enabled: true
